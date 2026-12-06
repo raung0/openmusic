@@ -60,7 +60,8 @@ impl PluginRegistry {
             let mut new_available: HashMap<PluginID, PluginManifest> = HashMap::new();
             if path.is_dir() {
                 let manifest_path = path.join("manifest.toml");
-                if manifest_path.exists() {
+                let wasm_path = path.join("main.wasm");
+                if manifest_path.exists() && wasm_path.exists() {
                     match PluginManifest::from_file(&manifest_path) {
                         Ok(manifest) => {
                             let id = manifest.get_id();
