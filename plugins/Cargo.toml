@@ -4,5 +4,6 @@ members = [
 	"plugin",
 	"plugin-sys",
 	"crossfade",
-	"lufs-normalizer"
+	"lufs-normalizer",
+	"cargo-bundle"
 ]
