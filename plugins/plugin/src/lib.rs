@@ -1,5 +1,135 @@
 use serde::Serialize;
 
+pub use impls;
+pub use wasm_bindgen;
+
+pub const CAPABILITY_AUDIO_PROCESSOR: u32 = 1 << 0;
+pub const CAPABILITY_CROSSFADE_AUDIO_PROCESSOR: u32 = 1 << 1;
+
+#[derive(Serialize)]
+pub enum SettingControl {
+    Numeric {
+        min: Option<f64>,
+        max: Option<f64>,
+        unit: Option<String>,
+        default: f64,
+    },
+    Slider {
+        min: Option<f64>,
+        max: Option<f64>,
+        default: f64,
+    },
+}
+
+#[derive(Serialize)]
+pub enum SettingValue {
+    Float(f64),
+    Int(i64),
+}
+
+#[derive(Serialize)]
+pub struct SettingLabels {
+    name: String,
+    description: String,
+}
+
+#[derive(Serialize)]
+pub struct Setting {
+    id: u64,
+    control: SettingControl,
+    labels: SettingLabels,
+}
+
+fn get_setting_value(id: u64) -> SettingValue {
+    let mut ty: u8 = 0;
+    let value_raw = plugin_sys::setting_get(id, &mut ty);
+    match ty {
+        0 => SettingValue::Float(f64::from_bits(value_raw)),
+        1 => SettingValue::Int(value_raw.cast_signed()),
+        _ => unreachable!("Invalid setting type from server. Is server newer?"),
+    }
+}
+
+impl Setting {
+    pub fn new_numeric(
+        id: u64,
+        min: Option<f64>,
+        max: Option<f64>,
+        unit: Option<String>,
+        default: f64,
+        labels: SettingLabels,
+    ) -> Self {
+        let setting = Self {
+            id,
+            control: SettingControl::Numeric {
+                min,
+                max,
+                unit,
+                default,
+            },
+            labels,
+        };
+        setting.register();
+        setting
+    }
+
+    pub fn new_slider(
+        id: u64,
+        min: Option<f64>,
+        max: Option<f64>,
+        default: f64,
+        labels: SettingLabels,
+    ) -> Self {
+        let setting = Self {
+            id,
+            control: SettingControl::Slider { min, max, default },
+            labels,
+        };
+        setting.register();
+        setting
+    }
+
+    pub fn get_float(&self) -> Option<f64> {
+        match get_setting_value(self.id) {
+            SettingValue::Float(v) => Some(v),
+            _ => None,
+        }
+    }
+
+    pub fn get_int(&self) -> Option<i64> {
+        match get_setting_value(self.id) {
+            SettingValue::Int(v) => Some(v),
+            _ => None,
+        }
+    }
+
+    fn register(&self) -> bool {
+        #[derive(Serialize)]
+        struct Options<'a> {
+            labels: &'a SettingLabels,
+            control: &'a SettingControl,
+        }
+
+        let Ok(options) = serde_json::to_string(&Options {
+            labels: &self.labels,
+            control: &self.control,
+        }) else {
+            return false;
+        };
+
+        plugin_sys::setting_register(self.id, &options)
+    }
+}
+
+impl SettingLabels {
+    pub fn new(name: impl Into<String>, description: impl Into<String>) -> Self {
+        Self {
+            name: name.into(),
+            description: description.into(),
+        }
+    }
+}
+
 pub struct Track {
     id: u64,
     duration: f64,
@@ -26,6 +156,10 @@ impl Track {
 
     pub fn duration(&self) -> f64 {
         self.duration
+    }
+
+    pub fn id(&self) -> u64 {
+        self.id
     }
 
     pub fn position(&self) -> f64 {
@@ -65,12 +199,20 @@ pub trait AudioProcessor {
 pub struct CrossfadeContext<'a> {
     pub current: &'a mut Track,
     pub next: Option<&'a mut Track>,
-    pub transition_complete: bool,
+}
+
+impl<'a> CrossfadeContext<'a> {
+    pub fn notify_complete() {
+        plugin_sys::transition_complete();
+    }
 }
 
 pub enum CrossfadeState {
+    /// No transition is happening or is going to happen.
     Idle,
+    /// A transition is going to happen. Modifying the next song might require re-planning.
     Planned,
+    /// Currently transitioning between songs. Player controls should be disabled.
     Transitioning,
 }
 
@@ -104,11 +246,31 @@ where
     serde_json::from_str(&ret).ok()
 }
 
+pub fn register_done() {
+    plugin_sys::setting_register_done();
+}
+
 #[macro_export]
 macro_rules! register_processor {
     ($name:ident) => {
+        std::thread_local! {
+            static PROCESSOR: std::cell::RefCell<Option<$name>> = const { std::cell::RefCell::new(None) };
+        }
+
+        #[$crate::wasm_bindgen::prelude::wasm_bindgen]
         pub fn processor_start() {
-            let proc = $name::new();
+            PROCESSOR.with(|processor| {
+                *processor.borrow_mut() = Some($name::new());
+            });
+            $crate::register_done();
+        }
+
+        #[$crate::wasm_bindgen::prelude::wasm_bindgen]
+        pub fn processor_capabilities() -> u32 {
+            (($crate::impls::impls!($name: $crate::AudioProcessor) as u32)
+                * $crate::CAPABILITY_AUDIO_PROCESSOR)
+                | (($crate::impls::impls!($name: $crate::CrossfadeAudioProcessor) as u32)
+                    * $crate::CAPABILITY_CROSSFADE_AUDIO_PROCESSOR)
         }
     };
 }

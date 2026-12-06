@@ -2,6 +2,7 @@
 resolver = "3"
 members = [
 	"plugin",
-	"plugin-sys"
+	"plugin-sys",
+	"crossfade",
+	"lufs-normalizer"
 ]
-
