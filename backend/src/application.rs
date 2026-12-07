@@ -2,9 +2,10 @@ use std::path::PathBuf;
 
 use anyhow::{Context, Result};
 use axum::{Router, routing::get};
+use sea_orm_migration::MigratorTrait;
 use serde::Deserialize;
 
-use crate::{database::Database, plugin::PluginRegistry};
+use crate::{database::Database, migration::Migrator, plugin::PluginRegistry};
 
 #[derive(Deserialize)]
 struct ApplicationConfig {
@@ -35,16 +36,20 @@ pub struct Application {
 }
 
 impl Application {
-    pub fn new() -> Result<Self> {
-        let config = Config::default();
-        let mut ret = Self {
-            config,
-            plugin_registry: PluginRegistry::new(),
-            database: Database::new(config.database_url),
-        };
-
-        std::fs::create_dir_all(&ret.config.data_directory)
+    pub async fn new() -> Result<Self> {
+        let config = ApplicationConfig::default();
+        std::fs::create_dir_all(&config.data_directory)
             .context("Could not create application data directory")?;
+
+        let database_url = format!("sqlite://{}?mode=rwc", config.database_url);
+        let database = Database::new(&database_url).await?;
+        Migrator::up(database.connection(), None).await?;
+
+        let mut ret = Self {
+            plugin_registry: PluginRegistry::new(),
+            database,
+            config,
+        };
 
         ret.plugin_registry
             .scan_directory(&ret.config.data_directory);
@@ -54,17 +59,19 @@ impl Application {
 
     /// Run the application.
     pub async fn run(&self) -> Result<()> {
-        let app = Router::new().route("/", get(Application::root));
+        let api = Router::new().route("/health", get(Self::health_check));
+
+        let app = Router::new().nest("/api/v1", api);
 
         let listener = tokio::net::TcpListener::bind(&self.config.bind)
             .await
             .unwrap();
 
-        tracing::debug!("Listening on http://{}", listener.local_addr().unwrap());
+        tracing::info!("Listening on http://{}", listener.local_addr().unwrap());
         Ok(axum::serve(listener, app).await?)
     }
 
-    async fn root() -> &'static str {
-        "Hello, World!"
+    async fn health_check() -> String {
+        "OK".to_owned()
     }
 }

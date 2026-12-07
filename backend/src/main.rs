@@ -9,8 +9,8 @@ mod plugin;
 mod traits;
 mod types;
 
+mod migration;
 mod models;
-mod schema;
 
 #[tokio::main]
 async fn main() -> Result<()> {
@@ -21,6 +21,6 @@ async fn main() -> Result<()> {
         .with(tracing_subscriber::fmt::layer())
         .init();
 
-    let app = Application::new()?;
+    let app = Application::new().await?;
     app.run().await
 }

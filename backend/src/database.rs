@@ -1,20 +1,20 @@
 use anyhow::{Context, Result};
-use diesel::prelude::*;
+use sea_orm::{Database as SeaDatabase, DatabaseConnection};
 
 pub struct Database {
-    connection: SqliteConnection,
+    connection: DatabaseConnection,
 }
 
 impl Database {
-    pub fn new(database_url: &str) -> Result<Self> {
-        let connection = SqliteConnection::establish(database_url).context(format!(
+    pub async fn new(database_url: &str) -> Result<Self> {
+        let connection = SeaDatabase::connect(database_url).await.context(format!(
             "Failed to establish connection to database at {database_url}"
         ))?;
 
         Ok(Self { connection })
     }
 
-    pub fn connection(&mut self) -> &mut SqliteConnection {
-        &mut self.connection
+    pub fn connection(&self) -> &DatabaseConnection {
+        &self.connection
     }
 }
