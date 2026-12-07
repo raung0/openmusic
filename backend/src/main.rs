@@ -3,10 +3,14 @@ use tracing_subscriber::{EnvFilter, layer::SubscriberExt as _, util::SubscriberI
 
 use crate::application::Application;
 
-pub mod application;
-pub mod plugin;
-pub mod traits;
-pub mod types;
+mod application;
+mod database;
+mod plugin;
+mod traits;
+mod types;
+
+mod models;
+mod schema;
 
 #[tokio::main]
 async fn main() -> Result<()> {

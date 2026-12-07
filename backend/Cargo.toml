@@ -13,3 +13,4 @@ axum = "0.8.9"
 dirs = "7.0.0"
 tracing = "0.1"
 tracing-subscriber = { version = "0.3.0", features = ["env-filter"] }
+diesel = { version = "2.4.0", features = ["sqlite", "returning_clauses_for_sqlite_3_35"] }

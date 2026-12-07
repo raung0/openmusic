@@ -1,0 +1,7 @@
+CREATE TABLE plugin_settings (
+	id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+	plugin_id INTEGER NOT NULL,
+	setting_id INTEGER NOT NULL,
+	value TEXT NOT NULL
+)
+

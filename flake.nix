@@ -61,6 +61,7 @@
             cargo-edit
             cargo-watch
             rust-analyzer
+            diesel-cli
 
             # WebAssembly
             wasm-pack

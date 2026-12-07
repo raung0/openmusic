@@ -4,19 +4,26 @@ use anyhow::{Context, Result};
 use axum::{Router, routing::get};
 use serde::Deserialize;
 
-use crate::plugin::PluginRegistry;
+use crate::{database::Database, plugin::PluginRegistry};
 
 #[derive(Deserialize)]
 struct ApplicationConfig {
     pub bind: String,
     pub data_directory: PathBuf,
+    pub database_url: String,
 }
 
 impl Default for ApplicationConfig {
     fn default() -> Self {
+        let data_directory = dirs::data_local_dir().unwrap().join("openmusicd");
         Self {
             bind: "127.0.0.1:8090".to_owned(),
-            data_directory: dirs::data_local_dir().unwrap().join("openmusicd"),
+            database_url: data_directory
+                .join("db.sqlite")
+                .to_str()
+                .unwrap()
+                .to_owned(),
+            data_directory,
         }
     }
 }
@@ -24,13 +31,16 @@ impl Default for ApplicationConfig {
 pub struct Application {
     config: ApplicationConfig,
     plugin_registry: PluginRegistry,
+    database: Database,
 }
 
 impl Application {
     pub fn new() -> Result<Self> {
+        let config = Config::default();
         let mut ret = Self {
-            config: Default::default(),
+            config,
             plugin_registry: PluginRegistry::new(),
+            database: Database::new(config.database_url),
         };
 
         std::fs::create_dir_all(&ret.config.data_directory)
