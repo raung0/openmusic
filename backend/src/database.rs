@@ -1,5 +1,8 @@
 use anyhow::{Context, Result};
 use sea_orm::{Database as SeaDatabase, DatabaseConnection};
+use sea_orm_migration::MigratorTrait;
+
+use crate::migration::Migrator;
 
 pub struct Database {
     connection: DatabaseConnection,
@@ -10,6 +13,8 @@ impl Database {
         let connection = SeaDatabase::connect(database_url).await.context(format!(
             "Failed to establish connection to database at {database_url}"
         ))?;
+
+        Migrator::up(&connection, None).await?;
 
         Ok(Self { connection })
     }

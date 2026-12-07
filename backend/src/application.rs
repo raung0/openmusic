@@ -2,10 +2,9 @@ use std::path::PathBuf;
 
 use anyhow::{Context, Result};
 use axum::{Router, routing::get};
-use sea_orm_migration::MigratorTrait;
 use serde::Deserialize;
 
-use crate::{database::Database, migration::Migrator, plugin::PluginRegistry};
+use crate::{database::Database, plugin::PluginRegistry};
 
 #[derive(Deserialize)]
 struct ApplicationConfig {
@@ -43,7 +42,6 @@ impl Application {
 
         let database_url = format!("sqlite://{}?mode=rwc", config.database_url);
         let database = Database::new(&database_url).await?;
-        Migrator::up(database.connection(), None).await?;
 
         let mut ret = Self {
             plugin_registry: PluginRegistry::new(),
