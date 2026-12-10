@@ -1,5 +1,6 @@
 import { PanelLeft } from "lucide-react"
 import { Link, matchPath, useLocation } from "react-router"
+import { motion, useReducedMotion } from "motion/react"
 import { navigation } from "../app/navigation"
 
 import {
@@ -16,10 +17,10 @@ import {
 const links = [navigation.home, navigation.search, navigation.library]
 
 const menuButtonClass = [
-  "!justify-start !px-3.5 text-base transition-colors",
+  "relative isolate !overflow-visible !justify-start !px-3.5 text-base transition-colors",
   "hover:!bg-black/5 hover:!text-sidebar-foreground dark:hover:!bg-white/10",
-  "data-active:!bg-white data-active:!text-neutral-950",
-  "data-active:hover:!bg-white data-active:hover:!text-neutral-950 dark:data-active:hover:!bg-white",
+  "data-active:!bg-transparent data-active:!text-white dark:data-active:!text-neutral-950",
+  "data-active:hover:!bg-transparent data-active:hover:!text-white dark:data-active:hover:!text-neutral-950",
   "[&_svg]:size-5 [&>span]:whitespace-nowrap [&>span]:transition-opacity [&>span]:duration-150",
   "group-data-[collapsible=icon]:[&>span]:opacity-0",
   "motion-reduce:transition-none motion-reduce:[&>span]:transition-none",
@@ -27,6 +28,7 @@ const menuButtonClass = [
 
 export function AppSidebar() {
   const { pathname } = useLocation()
+  const reduceMotion = useReducedMotion()
   const { setOpenMobile, isMobile, state, toggleSidebar } =
     useSidebar()
   const toggleLabel = state === "expanded" ? "Collapse sidebar" : "Expand sidebar"
@@ -37,7 +39,7 @@ export function AppSidebar() {
 
   return (
     <Sidebar collapsible="icon">
-      <SidebarContent>
+      <SidebarContent className="!overflow-visible">
         <SidebarGroup>
           <SidebarMenu>
             {links.map(({ title: name, path, icon: Icon }) => (
@@ -50,6 +52,13 @@ export function AppSidebar() {
                   render={<Link to={path} aria-current={matchPath(path, pathname) ? "page" : undefined} />}
                   onClick={closeMobile}
                 >
+                  {matchPath(path, pathname) && (
+                    <motion.div
+                      layoutId="sidebar-navigation-indicator"
+                      transition={{ duration: reduceMotion ? 0 : 0.2 }}
+                      className="pointer-events-none absolute inset-0 -z-10 rounded-md bg-black dark:bg-white"
+                    />
+                  )}
                   <Icon />
                   <span>{name}</span>
                 </SidebarMenuButton>
@@ -69,6 +78,13 @@ export function AppSidebar() {
               render={<Link to={navigation.settings.path} aria-current={matchPath(navigation.settings.path, pathname) ? "page" : undefined} />}
               onClick={closeMobile}
             >
+              {matchPath(navigation.settings.path, pathname) && (
+                <motion.div
+                  layoutId="sidebar-navigation-indicator"
+                  transition={{ duration: reduceMotion ? 0 : 0.2 }}
+                  className="pointer-events-none absolute inset-0 -z-10 rounded-md bg-black dark:bg-white"
+                />
+              )}
               <navigation.settings.icon />
               <span>{navigation.settings.title}</span>
             </SidebarMenuButton>

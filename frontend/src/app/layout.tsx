@@ -58,7 +58,12 @@ function PageContent({ renderPage }: { renderPage: (path?: string) => React.Reac
   })
 
   return (
-    <main {...handlers} ref={(node) => { mainRef.current = node; handlers.ref(node) }} className="relative flex-1 overflow-hidden" style={{ touchAction: "pan-y" }}>
+    <main
+      {...handlers}
+      ref={(node) => { mainRef.current = node; handlers.ref(node) }}
+      className="relative flex-1 overflow-hidden bg-white text-black dark:bg-black dark:text-white"
+      style={{ touchAction: "pan-y" }}
+    >
       {isMobile ? (
         <motion.div style={{ x }} className="relative h-full">
           {[-1, 0, 1].map((offset) => {
@@ -78,18 +83,18 @@ function PageContent({ renderPage }: { renderPage: (path?: string) => React.Reac
           })}
         </motion.div>
       ) : (
-      <AnimatePresence mode="wait" initial={false}>
-        <motion.div
-          key={location.pathname}
-          initial={isMobile || reduceMotion ? false : { opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: isMobile || reduceMotion ? 1 : 0 }}
-          transition={{ duration: isMobile || reduceMotion ? 0 : 0.15 }}
-          className="p-6"
-        >
-          {renderPage()}
-        </motion.div>
-      </AnimatePresence>
+        <AnimatePresence mode="wait" initial={false}>
+          <motion.div
+            key={location.pathname}
+            initial={isMobile || reduceMotion ? false : { opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: isMobile || reduceMotion ? 1 : 0 }}
+            transition={{ duration: isMobile || reduceMotion ? 0 : 0.15 }}
+            className="p-6"
+          >
+            {renderPage()}
+          </motion.div>
+        </AnimatePresence>
       )}
     </main>
   )
@@ -97,6 +102,7 @@ function PageContent({ renderPage }: { renderPage: (path?: string) => React.Reac
 
 export default function Layout({ renderPage }: { renderPage: (path?: string) => React.ReactNode }) {
   const { pathname } = useLocation()
+  const reduceMotion = useReducedMotion()
   return (
     <SidebarProvider>
       <AppSidebar />
@@ -113,9 +119,16 @@ export default function Layout({ renderPage }: { renderPage: (path?: string) => 
             <Button
               key={path}
               variant="ghost"
-              className={`${mobileButtonClass} ${isActive ? "!bg-white !text-neutral-950 hover:!bg-white" : ""}`}
+              className={`${mobileButtonClass} relative isolate !bg-transparent hover:!bg-transparent ${isActive ? "!text-white dark:!text-neutral-950" : ""}`}
               render={<Link to={path} aria-current={isActive ? "page" : undefined} />}
             >
+              {isActive && (
+                <motion.div
+                  layoutId="mobile-navigation-indicator"
+                  transition={{ duration: reduceMotion ? 0 : 0.2 }}
+                  className="pointer-events-none absolute inset-0 -z-10 rounded-lg bg-black dark:bg-white"
+                />
+              )}
               <Icon />
               <span>{title}</span>
             </Button>
