@@ -1,89 +1,504 @@
+import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import {
+  ChevronDown,
+  Disc3,
   Heart,
   ListMusic,
+  Maximize2,
   Mic2,
   Pause,
+  Play,
+  Repeat,
+  Shuffle,
+  Spline,
   SkipBack,
   SkipForward,
-  Speaker,
   StepBack,
   StepForward,
-  Volume2,
-} from "lucide-react"
+  X,
+} from "lucide-react";
+import {
+  animate,
+  AnimatePresence,
+  MotionConfig,
+  motion,
+  useMotionValue,
+  useReducedMotion,
+  useTransform,
+  type MotionStyle,
+} from "motion/react";
+import { usePlayerDrag } from "./use-player-drag";
+import "./player.css";
+import { useMediaQuery } from "usehooks-ts";
+import { Lyrics, Queue, Waveform } from "./player-panels";
+import { AudioControls } from "./audio-controls";
+import { usePlayback } from "./use-playback";
+import { useOutputs } from "./use-outputs";
 
-const cover =
-  "https://upload.wikimedia.org/wikipedia/en/2/2a/Linkin_Park_Hybrid_Theory_Album_Cover.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled"
 const iconButton =
-  "flex size-10 shrink-0 items-center justify-center rounded-full transition-colors hover:bg-black/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-900 dark:hover:bg-white/15 dark:focus-visible:outline-white"
+  "flex size-10 shrink-0 items-center justify-center rounded-full transition-colors hover:bg-current/10 disabled:opacity-40 [&>svg]:size-[22px]";
+const toggleButton = `${iconButton} aria-pressed:bg-neutral-900 aria-pressed:text-white dark:aria-pressed:bg-white dark:aria-pressed:text-neutral-800`;
+const modeButton =
+  "flex min-h-9 items-center justify-center gap-1.5 rounded-full bg-white/40 text-xs transition-colors hover:bg-black/10 aria-pressed:bg-black/20 dark:bg-black/20 dark:hover:bg-white/15 dark:aria-pressed:bg-white/25 max-md:size-10 md:px-3";
+type Panel = "lyrics" | "queue" | null;
 
-export function PlayerControls({ className }: { className: string }) {
-  return (
-    <div
-      className={`shrink-0 overflow-hidden bg-neutral-200 bg-cover bg-center text-neutral-950 dark:bg-neutral-800 dark:text-white ${className}`}
-      style={{ backgroundImage: `url("${cover}")` }}
-    >
-      <div className="flex min-h-18 items-center gap-3 bg-white/75 px-3 py-2 backdrop-blur-xl dark:bg-black/65 md:grid md:min-h-25 md:grid-cols-[1fr_auto_1fr] md:gap-4">
-        <div className="flex min-w-0 items-center gap-3">
-          <img
-            src={cover}
-            alt="Hybrid Theory album cover"
-            className="size-14 shrink-0 rounded-md object-cover md:size-21"
-          />
-          <div className="min-w-0">
-            <div className="flex items-center gap-2">
-              <span className="truncate text-sm font-semibold md:text-base">In the End</span>
-              <button
-                type="button"
-                aria-label="Add In the End to favorites"
-                className="hidden shrink-0 text-neutral-700 hover:text-black dark:text-white/90 dark:hover:text-white md:block"
-              >
-                <Heart size={18} />
-              </button>
-            </div>
-            <p className="truncate text-sm text-neutral-700 dark:text-white/70 md:text-base">Linkin Park</p>
-          </div>
-        </div>
+export function PlayerControls({
+  fullscreen,
+  setFullscreen,
+  panelHost,
+}: {
+  fullscreen: boolean;
+  setFullscreen: (open: boolean) => void;
+  panelHost: HTMLDivElement | null;
+}) {
+  const [panel, setPanel] = useState<Panel>(null);
+  const [sidebar, setSidebar] = useState<Panel>(null);
+  const panelProgress = useMotionValue(0);
+  const [popover, setPopover] = useState<"volume" | "output" | null>(null);
+  const outputs = useOutputs();
+  const {
+    order,
+    track,
+    index,
+    nextTrack,
+    suggestions,
+    editQueue,
+    reorder,
+    reorderSuggestions,
+    regroup,
+    play,
+    time,
+    position: elapsed,
+    setTime,
+    playing,
+    setPlaying,
+    shuffled,
+    shuffle,
+    autoplay,
+    setAutoplay,
+    crossfade,
+    setCrossfade,
+    repeat,
+    setRepeat,
+  } = usePlayback(
+    outputs.groups.map((group) => group[0]),
+    outputs.devices[0],
+  );
+  const [favorites, setFavorites] = useState<number[]>([]);
+  const opener = useRef<HTMLButtonElement>(null);
+  const mobile = useMediaQuery("(width < 48rem)");
+  const compact = useMediaQuery("(width < 64rem)");
+  const reduced = useReducedMotion();
+  const transition = {
+    duration: reduced ? 0 : 0.5,
+    ease: [0.32, 0, 0.16, 1] as const,
+  };
+  const favorite = favorites.includes(track.id);
 
-        <div
-          className="ml-auto flex items-center gap-1 md:ml-0 md:gap-3"
-          aria-label="Playback controls"
+  function setGroups(groups: string[][]) {
+    regroup(outputs.groups, groups);
+    outputs.setGroups(groups);
+  }
+
+  const visiblePanel = fullscreen ? panel : mobile ? null : sidebar;
+
+  function togglePanel(view: NonNullable<Panel>) {
+    const next = visiblePanel === view ? null : view;
+    setPopover(null);
+    if (fullscreen) open(next);
+    else setSidebar(next);
+  }
+
+  function open(view: Panel = mobile ? null : sidebar) {
+    if (!fullscreen) opener.current?.focus({ preventScroll: true });
+    animate(panelProgress, view ? 1 : 0, transition);
+    setPopover(null);
+    setPanel(view);
+    setFullscreen(true);
+  }
+
+  function close() {
+    setPopover(null);
+    if (sidebar && !mobile) setSidebar(panel);
+    setPanel(null);
+    setFullscreen(false);
+    opener.current?.focus({ preventScroll: true });
+  }
+
+  const { bar, progress } = usePlayerDrag(
+    mobile,
+    fullscreen,
+    !!reduced,
+    (expanded) => (expanded ? open() : close()),
+  );
+  useEffect(() => {
+    if (fullscreen) return;
+    if (progress.get() === 0) panelProgress.jump(0);
+    return progress.on("change", (value) => {
+      if (value === 0) panelProgress.jump(0);
+    });
+  }, [fullscreen, progress, panelProgress]);
+  const header = useTransform(() => progress.get() * panelProgress.get());
+  const fullscreenOpacity = useTransform(progress, [0.25, 1], [0, 1]);
+  const position = mobile ? false : "position";
+
+  function artwork() {
+    return (
+      <div
+        className={`player-track ${fullscreen ? "shrink-0 md:w-(--art-size)" : "flex min-w-0 items-center gap-3"}`}
+      >
+        <motion.button
+          ref={opener}
+          layout={!mobile}
+          onClick={fullscreen ? close : () => open()}
+          aria-label={fullscreen ? "Collapse player" : "Open fullscreen player"}
+          className="player-cover group/cover relative block aspect-square shrink-0 overflow-hidden"
         >
-          <button type="button" aria-label="Rewind" className={`${iconButton} hidden md:flex`}>
-            <StepBack size={22} />
-          </button>
-          <button type="button" aria-label="Previous track" className={`${iconButton} hidden md:flex`}>
-            <SkipBack size={22} />
-          </button>
-          <button
-            type="button"
-            aria-label="Pause"
-            className="flex size-10 shrink-0 items-center justify-center rounded-full bg-neutral-900 text-white hover:bg-neutral-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-900 dark:bg-white dark:text-neutral-800 dark:hover:bg-white/90 dark:focus-visible:outline-white md:size-11"
-          >
-            <Pause size={21} fill="currentColor" />
-          </button>
-          <button type="button" aria-label="Next track" className={iconButton}>
-            <SkipForward size={22} />
-          </button>
-          <button type="button" aria-label="Fast forward" className={`${iconButton} hidden md:flex`}>
-            <StepForward size={22} />
-          </button>
-        </div>
-
-        <div className="hidden items-center justify-end gap-1 md:flex">
-          <button type="button" aria-label="Volume" className={iconButton}>
-            <Volume2 size={22} />
-          </button>
-          <button type="button" aria-label="Audio output" className={iconButton}>
-            <Speaker size={22} />
-          </button>
-          <button type="button" aria-label="Lyrics" className={iconButton}>
-            <Mic2 size={22} />
-          </button>
-          <button type="button" aria-label="Queue" className={iconButton}>
-            <ListMusic size={22} />
-          </button>
-        </div>
+          <img
+            src={track.cover}
+            alt={`${track.album} album cover`}
+            draggable={false}
+            className="aspect-square w-full object-cover"
+          />
+          {!fullscreen && (
+            <span className="pointer-events-none absolute inset-0 hidden items-center justify-center bg-black/50 text-white opacity-0 transition-opacity duration-200 group-hover/cover:opacity-100 group-focus-visible/cover:opacity-100 motion-reduce:transition-none md:flex">
+              <Maximize2 size={26} aria-hidden />
+            </span>
+          )}
+        </motion.button>
+        <motion.div
+          layout={position}
+          className={`player-details ${fullscreen ? "md:mt-4 md:px-1" : "min-w-0"}`}
+        >
+          <div className="flex items-center gap-1.5">
+            <span className="truncate">{track.title}</span>
+            <motion.button
+              aria-label="Favorite"
+              aria-pressed={favorite}
+              onClick={() =>
+                setFavorites(
+                  favorite
+                    ? favorites.filter((id) => id !== track.id)
+                    : [...favorites, track.id],
+                )
+              }
+              inert={mobile && !fullscreen}
+              style={{ opacity: mobile ? progress : 1 }}
+              className="shrink-0"
+            >
+              <Heart size={16} fill={favorite ? "currentColor" : "none"} />
+            </motion.button>
+          </div>
+          <p className="truncate opacity-75">{track.artist}</p>
+        </motion.div>
       </div>
-    </div>
-  )
+    );
+  }
+
+  function transport() {
+    function reveal(hide: boolean) {
+      const hidden = hide && !fullscreen;
+      return {
+        inert: hidden,
+        style: mobile ? { opacity: progress } : undefined,
+        animate: mobile
+          ? undefined
+          : { opacity: hidden ? 0 : 1, scale: hidden ? 0.6 : 1 },
+        className: `${iconButton} ${hidden && !mobile ? "absolute" : ""} aria-pressed:bg-current/20`,
+      };
+    }
+    const extra = reveal(compact);
+    const PlayIcon = playing ? Pause : Play;
+    return (
+      <div
+        className={`player-transport relative flex items-center justify-center md:gap-1 ${fullscreen ? "md:mt-3" : "ml-auto md:ml-0"}`}
+        aria-label="Playback controls"
+      >
+        <motion.button
+          layout={position}
+          aria-label="Shuffle"
+          aria-pressed={shuffled}
+          onClick={shuffle}
+          {...extra}
+        >
+          <Shuffle />
+        </motion.button>
+        <motion.button
+          layout={position}
+          aria-label="Rewind"
+          onClick={() => setTime(Math.max(0, time - 10))}
+          {...extra}
+        >
+          <StepBack />
+        </motion.button>
+        <motion.button
+          layout={position}
+          aria-label="Previous track"
+          onClick={() => play(order[index - 1] ?? track)}
+          {...reveal(mobile)}
+        >
+          <SkipBack />
+        </motion.button>
+        <motion.button
+          layout={position}
+          aria-label={playing ? "Pause" : "Play"}
+          onClick={() =>
+            time >= track.duration ? play(track) : setPlaying(!playing)
+          }
+          className="player-play mx-1 flex size-13 shrink-0 items-center justify-center rounded-full bg-neutral-900 text-white transition-colors duration-500 hover:opacity-90 md:mx-3 dark:bg-white dark:text-neutral-800"
+        >
+          <PlayIcon size={25} fill="currentColor" />
+        </motion.button>
+        <motion.button
+          layout={position}
+          aria-label="Next track"
+          disabled={!nextTrack}
+          onClick={() => nextTrack && play(nextTrack)}
+          className={iconButton}
+        >
+          <SkipForward />
+        </motion.button>
+        <motion.button
+          layout={position}
+          aria-label="Fast forward"
+          onClick={() => setTime(Math.min(track.duration, time + 10))}
+          {...extra}
+        >
+          <StepForward />
+        </motion.button>
+        <motion.button
+          layout={position}
+          aria-label="Repeat track"
+          aria-pressed={repeat}
+          onClick={() => setRepeat(!repeat)}
+          {...extra}
+        >
+          <Repeat />
+        </motion.button>
+      </div>
+    );
+  }
+
+  function tools() {
+    const hidden = mobile && !fullscreen;
+    return (
+      <motion.div
+        layout={position}
+        inert={hidden}
+        style={{ opacity: mobile ? progress : 1 }}
+        className={`player-tools absolute flex w-fit items-center gap-1 md:bottom-7.5 ${fullscreen ? "md:right-7.5" : "md:right-3"}`}
+      >
+        <AudioControls
+          outputs={{ ...outputs, setGroups }}
+          popup={popover}
+          setPopup={setPopover}
+          buttonClass={iconButton}
+        />
+        <button
+          aria-label="Lyrics"
+          aria-pressed={visiblePanel === "lyrics"}
+          onClick={() => togglePanel("lyrics")}
+          className={toggleButton}
+        >
+          <Mic2 />
+        </button>
+        <button
+          aria-label="Queue"
+          aria-pressed={visiblePanel === "queue"}
+          onClick={() => togglePanel("queue")}
+          className={toggleButton}
+        >
+          <ListMusic />
+        </button>
+      </motion.div>
+    );
+  }
+
+  const panelContent =
+    visiblePanel === "lyrics" ? (
+      <Lyrics key={track.title} track={track} time={elapsed} seek={setTime} />
+    ) : (
+      <Queue
+        key={outputs.devices[0]}
+        track={track}
+        order={order}
+        play={play}
+        editQueue={editQueue}
+        reorder={reorder}
+        suggestions={autoplay ? suggestions : []}
+        reorderSuggestions={reorderSuggestions}
+      />
+    );
+
+  return (
+    <MotionConfig transition={transition} reducedMotion="user">
+      {panelHost &&
+        !mobile &&
+        !fullscreen &&
+        createPortal(
+          <AnimatePresence>
+            {sidebar && (
+              <motion.aside
+                aria-label={sidebar === "lyrics" ? "Lyrics" : "Queue"}
+                initial={{ width: 0 }}
+                animate={{ width: "auto" }}
+                exit={{ width: 0 }}
+                transition={{ duration: reduced ? 0 : 0.3, ease: "easeInOut" }}
+                onKeyDown={(event) => {
+                  if (
+                    event.key === "Escape" &&
+                    event.currentTarget.contains(event.target as Node)
+                  )
+                    setSidebar(null);
+                }}
+                className="overflow-hidden bg-white text-neutral-950 dark:bg-black dark:text-white"
+              >
+                <div className="flex h-full w-[clamp(20rem,32vw,29rem)] flex-col p-4">
+                  <header className="mb-2 flex items-center justify-between">
+                    <h2 className="text-xl font-medium">
+                      {sidebar === "lyrics" ? "Lyrics" : "Queue"}
+                    </h2>
+                    <button
+                      className={iconButton}
+                      aria-label="Close sidebar"
+                      onClick={() => setSidebar(null)}
+                    >
+                      <X />
+                    </button>
+                  </header>
+                  <motion.div
+                    key={sidebar}
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    transition={{ duration: reduced ? 0 : 0.2 }}
+                    className="@container flex min-h-0 flex-1 items-start"
+                  >
+                    {panelContent}
+                  </motion.div>
+                </div>
+              </motion.aside>
+            )}
+          </AnimatePresence>,
+          panelHost,
+        )}
+      <div ref={bar} className="relative h-(--bar-height) shrink-0">
+        <motion.div
+          style={
+            {
+              "--progress": progress,
+              "--panel-position": header,
+            } as MotionStyle
+          }
+          role={fullscreen ? "dialog" : "region"}
+          aria-modal={fullscreen || undefined}
+          aria-label="Now playing"
+          className={`player absolute inset-x-0 bottom-0 z-30 transition-colors duration-500 motion-reduce:transition-none ${
+            fullscreen
+              ? "flex h-dvh flex-col px-(--player-inset) text-neutral-950 md:pb-(--tools-space) dark:text-white"
+              : "flex h-(--bar-height) touch-pan-x items-center gap-3 px-3 text-neutral-950 md:grid md:grid-cols-[1fr_auto_1fr] dark:text-white"
+          }`}
+          onClick={(event) => {
+            if (!mobile || fullscreen) return;
+            if (
+              event.target instanceof Element &&
+              event.target.closest("button, input")
+            )
+              return;
+            open();
+          }}
+          onKeyDown={(event) => {
+            if (
+              fullscreen &&
+              event.key === "Escape" &&
+              !event.defaultPrevented &&
+              event.currentTarget.contains(event.target as Node)
+            )
+              close();
+          }}
+        >
+          <div
+            className={`player-backdrop pointer-events-none absolute inset-x-0 bottom-0 -z-10 overflow-hidden bg-neutral-800 transition-[height] duration-500 ease-[cubic-bezier(0.32,0,0.16,1)] motion-reduce:transition-none ${
+              fullscreen ? "md:h-dvh" : "md:h-(--bar-height)"
+            }`}
+          >
+            <div
+              className="absolute -inset-12 bg-cover bg-center blur-xl"
+              style={{ backgroundImage: `url("${track.cover}")` }}
+            />
+            <div className="absolute inset-0 bg-white/60 dark:bg-black/65" />
+          </div>
+          <motion.button
+            layout={position}
+            inert={!fullscreen}
+            style={{ opacity: fullscreenOpacity }}
+            aria-label="Close fullscreen player"
+            onClick={close}
+            className={`${iconButton} player-close absolute top-2 left-3 z-10`}
+          >
+            <ChevronDown />
+          </motion.button>
+          <motion.div
+            layout={position}
+            inert={!fullscreen}
+            style={{ opacity: fullscreenOpacity }}
+            className="player-modes absolute top-2 right-3 z-10 flex h-10 items-center gap-2"
+          >
+            <button
+              className={modeButton}
+              title="Autoplay"
+              aria-pressed={autoplay}
+              onClick={() => setAutoplay(!autoplay)}
+            >
+              <Disc3 size={18} />
+              <span className="max-md:sr-only">Autoplay</span>
+            </button>
+            <button
+              className={modeButton}
+              title="Crossfade"
+              aria-pressed={crossfade}
+              onClick={() => setCrossfade(!crossfade)}
+            >
+              <Spline size={18} />
+              <span className="max-md:sr-only">Crossfade</span>
+            </button>
+          </motion.div>
+          <div
+            className={`player-content ${fullscreen ? "flex min-h-0 flex-1 items-center justify-center pt-10 md:pt-0" : "min-w-0"}`}
+          >
+            {artwork()}
+            <AnimatePresence mode="popLayout">
+              {panel && (
+                <motion.div
+                  key={panel}
+                  data-scroll-panel
+                  className="@container flex h-[94%] w-full items-center md:mt-8 md:ml-[6vw] md:h-[calc(100%-5rem)] md:w-[49vw]"
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                >
+                  {panelContent}
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </div>
+          <motion.div
+            layout={position}
+            inert={!fullscreen}
+            style={{ opacity: fullscreenOpacity }}
+            className={`player-waveform ${fullscreen ? "" : "absolute inset-x-(--player-inset) bottom-0"}`}
+          >
+            <Waveform
+              track={track}
+              time={elapsed}
+              seek={setTime}
+              playing={playing && fullscreen}
+            />
+          </motion.div>
+          {transport()}
+          {tools()}
+        </motion.div>
+      </div>
+    </MotionConfig>
+  );
 }

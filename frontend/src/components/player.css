@@ -1,0 +1,240 @@
+.player-dock {
+  --nav-height: 5.125rem;
+  --bar-height: 6.25rem;
+  --wave-bars: clamp(24px, 5dvh, 54px);
+  --wave-height: calc(var(--wave-bars) + 1.75rem);
+  --player-inset: 5.5vw;
+}
+
+.player {
+  --header: var(--panel-position);
+}
+
+.player-cover {
+  user-select: none;
+  -webkit-touch-callout: none;
+  border-radius: calc(6px + 10px * var(--expanded-art, var(--progress)));
+}
+
+.player-cover img,
+[data-queue] img {
+  user-select: none;
+  pointer-events: none;
+  -webkit-user-drag: none;
+}
+
+@media (width >= 48rem) {
+  .player {
+    --thumb: calc(var(--bar-height) - 1rem);
+    --tools-space: calc(3.25rem + 1.5dvh);
+    --art-size: min(34vw, 46dvh);
+  }
+
+  .player-cover {
+    width: var(--thumb);
+    border-radius: calc(7% - 2% * var(--progress));
+  }
+
+  .player[aria-modal] .player-cover {
+    width: var(--art-size);
+  }
+}
+
+.player-details span {
+  font-size: calc(1rem + 0.75rem * var(--expanded-art, var(--progress)));
+}
+
+.player-details p {
+  font-size: calc(0.875rem + 0.125rem * var(--expanded-art, var(--progress)));
+}
+
+@media (width < 48rem) {
+  .player-dock {
+    --bar-height: 4.5rem;
+  }
+
+  .player {
+    --closed: calc(1 - var(--progress));
+    --expanded-art: calc(var(--progress) - var(--header));
+    --small-art: calc(1 - var(--expanded-art));
+    --header-inset: calc(env(safe-area-inset-top, 0px) * var(--header));
+    --header-art-left: 3.5rem;
+    --header-text-left: calc(var(--header-art-left) + var(--thumb) + 0.75rem);
+    --header-text-width: calc(100vw - var(--header-text-left) - 6.75rem);
+    --safe: max(1.5dvh, env(safe-area-inset-bottom));
+    --thumb: calc(var(--bar-height) - 1rem);
+    --control: min(3rem, 12dvh);
+    --play-size: min(4rem, 15dvh);
+    --tools-space: calc(var(--safe) + var(--control) + 0.5rem);
+    --wave-bottom: calc(var(--tools-space) + var(--play-size) + 0.5rem);
+    --footer: calc(var(--wave-bottom) + var(--wave-height));
+    --art-size: max(0px, min(76vw, 46dvh, 100dvh - var(--footer) - 9rem));
+    --art-left: calc((100vw - var(--art-size)) / 2);
+    --art-top: calc((100dvh - var(--footer) - var(--art-size) - 2.625rem) / 2);
+    bottom: calc(-1 * var(--nav-height) * var(--progress));
+    height: calc(var(--bar-height) * var(--closed) + 100dvh * var(--progress));
+    padding: 0;
+    display: block;
+    overflow: clip;
+    user-select: none;
+    overscroll-behavior: contain;
+  }
+
+  .player-backdrop {
+    position: absolute;
+    inset: 0;
+    transition: none;
+  }
+
+  .player-content {
+    position: absolute;
+    inset: 2.5rem var(--player-inset) var(--footer);
+    padding: 0;
+    pointer-events: none;
+  }
+
+  .player-track {
+    display: contents;
+  }
+
+  .player-close,
+  .player-modes {
+    top: calc(1rem + env(safe-area-inset-top, 0px));
+  }
+
+  .player-cover,
+  .player-details {
+    position: absolute;
+    z-index: 1;
+    pointer-events: auto;
+  }
+
+  .player-cover {
+    left: calc(
+      0.75rem * var(--closed) + var(--header-art-left) * var(--header) +
+        var(--art-left) * var(--expanded-art) - var(--player-inset)
+    );
+    top: calc(
+      0.5rem * var(--small-art) + var(--art-top) * var(--expanded-art) +
+        var(--header-inset) - 2.5rem
+    );
+    width: calc(
+      var(--thumb) * var(--small-art) + var(--art-size) * var(--expanded-art)
+    );
+    height: auto;
+    aspect-ratio: 1;
+  }
+
+  .player-details {
+    left: calc(
+      5rem * var(--closed) + var(--header-text-left) * var(--header) +
+        var(--art-left) * var(--expanded-art) - var(--player-inset)
+    );
+    top: calc(
+      0.85rem * var(--small-art) + (var(--art-top) + var(--art-size) + 1rem) *
+        var(--expanded-art) + var(--header-inset) - 2.5rem
+    );
+    width: calc(
+      (100vw - 11.5rem) * var(--closed) + var(--header-text-width) *
+        var(--header) + var(--art-size) * var(--expanded-art)
+    );
+  }
+
+  .player [data-scroll-panel] {
+    margin-top: calc(2.5rem + env(safe-area-inset-top, 0px));
+    height: calc(100% - 3rem - env(safe-area-inset-top, 0px));
+    pointer-events: auto;
+    overscroll-behavior: contain;
+  }
+
+  .player-waveform {
+    position: absolute;
+    inset-inline: var(--player-inset);
+    bottom: calc(var(--wave-bottom) * var(--progress));
+  }
+
+  .player-transport {
+    position: absolute;
+    left: calc((100% - 4.75rem) * var(--closed) + 50% * var(--progress));
+    bottom: calc(
+      0.75rem * var(--closed) + var(--tools-space) * var(--progress)
+    );
+    width: max-content;
+    translate: -50% 0;
+    pointer-events: none;
+  }
+
+  .player-transport button,
+  .player-tools button {
+    width: calc(
+      2.5rem * var(--closed) +
+        min((100vw - var(--play-size) - 1rem) / 6, 3rem) * var(--progress)
+    );
+    height: calc(2.5rem * var(--closed) + var(--control) * var(--progress));
+    pointer-events: auto;
+  }
+
+  .player-transport .player-play {
+    width: calc(3rem * var(--closed) + var(--play-size) * var(--progress));
+    height: auto;
+    aspect-ratio: 1;
+  }
+
+  .player-transport button svg,
+  .player-tools button svg {
+    width: calc(22px + 5px * var(--progress));
+    height: calc(22px + 5px * var(--progress));
+  }
+
+  .player-transport .player-play svg {
+    width: calc(24px + 8px * var(--progress));
+    height: calc(24px + 8px * var(--progress));
+  }
+
+  .player-tools {
+    bottom: calc(var(--safe) * var(--progress));
+    left: 50%;
+    translate: -50% 0;
+  }
+}
+
+@media (width < 48rem) and (height < 32rem) {
+  .player {
+    --header: var(--progress);
+    --control: 2.5rem;
+    --play-size: 3rem;
+    --header-inset: calc(
+      (100dvh - var(--footer) - var(--bar-height) + 3rem) / 2 *
+        (var(--progress) - var(--panel-position)) +
+        env(safe-area-inset-top, 0px) * var(--panel-position)
+    );
+  }
+}
+
+@media (width >= 48rem) and (height < 32rem) {
+  .player {
+    --art-size: min(12vw, 22dvh);
+  }
+
+  .player[aria-modal] .player-content {
+    padding-top: 3rem;
+  }
+
+  .player[aria-modal] .player-track {
+    width: 34vw;
+    display: flex;
+    align-items: center;
+  }
+
+  .player-details {
+    min-width: 0;
+  }
+
+  .player[aria-modal] .player-details {
+    margin: 0 0 0 0.5rem;
+  }
+
+  .player-details span {
+    font-size: calc(1rem + 0.25rem * var(--progress));
+  }
+}

@@ -1,7 +1,7 @@
-import { PanelLeft } from "lucide-react"
-import { Link, matchPath, useLocation } from "react-router"
-import { motion, useReducedMotion } from "motion/react"
-import { navigation } from "../app/navigation"
+import { PanelLeft } from "lucide-react";
+import { Link, matchPath, useLocation } from "react-router";
+import { motion, useReducedMotion } from "motion/react";
+import { navigation, tabs } from "../app/navigation";
 
 import {
   Sidebar,
@@ -12,9 +12,7 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
   useSidebar,
-} from "@/components/ui/sidebar"
-
-const links = [navigation.home, navigation.search, navigation.library]
+} from "@/components/ui/sidebar";
 
 const menuButtonClass = [
   "relative !overflow-visible !justify-start !px-3.5 text-base transition-colors",
@@ -24,32 +22,39 @@ const menuButtonClass = [
   "[&_svg]:size-5 [&>span]:whitespace-nowrap [&>span]:transition-opacity [&>span]:duration-150",
   "group-data-[collapsible=icon]:[&>span]:opacity-0",
   "motion-reduce:transition-none motion-reduce:[&>span]:transition-none",
-].join(" ")
+].join(" ");
 
 export function AppSidebar() {
-  const { pathname } = useLocation()
-  const reduceMotion = useReducedMotion()
-  const { setOpenMobile, isMobile, state, toggleSidebar } =
-    useSidebar()
-  const toggleLabel = state === "expanded" ? "Collapse sidebar" : "Expand sidebar"
+  const { pathname } = useLocation();
+  const reduceMotion = useReducedMotion();
+  const { setOpenMobile, isMobile, state, toggleSidebar } = useSidebar();
+  const toggleLabel =
+    state === "expanded" ? "Collapse sidebar" : "Expand sidebar";
 
   const closeMobile = () => {
-    if (isMobile) setOpenMobile(false)
-  }
+    if (isMobile) setOpenMobile(false);
+  };
 
   return (
     <Sidebar collapsible="icon" className="md:absolute md:h-full">
       <SidebarContent className="!overflow-visible">
         <SidebarGroup>
           <SidebarMenu>
-            {links.map(({ title: name, path, icon: Icon }) => (
+            {tabs.map(({ title: name, path, icon: Icon }) => (
               <SidebarMenuItem key={name}>
                 <SidebarMenuButton
                   size="lg"
                   className={menuButtonClass}
                   isActive={!!matchPath(path, pathname)}
                   tooltip={name}
-                  render={<Link to={path} aria-current={matchPath(path, pathname) ? "page" : undefined} />}
+                  render={
+                    <Link
+                      to={path}
+                      aria-current={
+                        matchPath(path, pathname) ? "page" : undefined
+                      }
+                    />
+                  }
                   onClick={closeMobile}
                 >
                   {matchPath(path, pathname) && (
@@ -75,7 +80,16 @@ export function AppSidebar() {
               className={menuButtonClass}
               isActive={!!matchPath(navigation.settings.path, pathname)}
               tooltip={navigation.settings.title}
-              render={<Link to={navigation.settings.path} aria-current={matchPath(navigation.settings.path, pathname) ? "page" : undefined} />}
+              render={
+                <Link
+                  to={navigation.settings.path}
+                  aria-current={
+                    matchPath(navigation.settings.path, pathname)
+                      ? "page"
+                      : undefined
+                  }
+                />
+              }
               onClick={closeMobile}
             >
               {matchPath(navigation.settings.path, pathname) && (
@@ -106,5 +120,5 @@ export function AppSidebar() {
         </SidebarMenu>
       </SidebarFooter>
     </Sidebar>
-  )
+  );
 }

@@ -3,6 +3,47 @@
 @import "shadcn/tailwind.css";
 @import "@fontsource-variable/geist";
 
+html,
+body {
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .animated-popup {
+    --menu-offset: -8px;
+    transform-origin: var(--transform-origin);
+    transition:
+      opacity 160ms ease,
+      transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .animated-popup[data-side="top"] {
+    --menu-offset: 8px;
+  }
+
+  .animated-popup:is([data-starting-style], [data-ending-style]) {
+    opacity: 0;
+    transform: translateY(var(--menu-offset)) scale(0.96);
+  }
+
+  .animated-popup[data-ending-style] {
+    transition-duration: 140ms;
+    transition-timing-function: ease-in;
+  }
+
+  .animated-popup [role="menuitem"] {
+    transition-property: opacity, transform;
+    transition-duration: 160ms;
+    transition-timing-function: ease-out;
+  }
+
+  .animated-popup[data-starting-style] [role="menuitem"] {
+    opacity: 0;
+    transform: translateY(var(--menu-offset));
+  }
+}
+
 .mobile-sidebar-popup {
   transform: translateX(var(--drawer-swipe-movement-x, 0px));
   transition: transform 300ms ease-in-out;
@@ -13,8 +54,12 @@
   transform: translateX(-100%);
 }
 
-.mobile-sidebar-popup[data-swipe-direction="right"][data-starting-style]:not([data-swiping]),
-.mobile-sidebar-popup[data-swipe-direction="right"][data-ending-style]:not([data-swiping]) {
+.mobile-sidebar-popup[data-swipe-direction="right"][data-starting-style]:not(
+    [data-swiping]
+  ),
+.mobile-sidebar-popup[data-swipe-direction="right"][data-ending-style]:not(
+    [data-swiping]
+  ) {
   transform: translateX(100%);
 }
 
