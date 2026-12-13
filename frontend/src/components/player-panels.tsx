@@ -56,7 +56,8 @@ export function Waveform({
   time,
   seek,
   playing,
-}: Timeline & { playing: boolean }) {
+  layoutDependency,
+}: Timeline & { playing: boolean; layoutDependency?: string }) {
   const waveform = useRef<HTMLDivElement>(null);
   const active = useRef<HTMLDivElement>(null);
   const animation = useRef<Animation | null>(null);
@@ -137,10 +138,10 @@ export function Waveform({
         className="seek-input absolute inset-0 size-full cursor-pointer opacity-0 outline-none"
       />
       <div className="seek-times mt-1 flex justify-between text-base tabular-nums opacity-90">
-        <motion.span layout={scalable ? "position" : false}>
+        <motion.span layout={scalable ? "position" : false} layoutDependency={layoutDependency}>
           {timestamp(time)}
         </motion.span>
-        <motion.span layout={scalable ? "position" : false}>
+        <motion.span layout={scalable ? "position" : false} layoutDependency={layoutDependency}>
           {timestamp(track.duration)}
         </motion.span>
       </div>
@@ -218,13 +219,33 @@ export function Lyrics({ track, time, seek }: Timeline) {
     return () => controller.abort();
   }, [track]);
 
-  useEffect(() => {
+  const centeredLines = useRef<Line[] | undefined>(undefined);
+  useLayoutEffect(() => {
     const list = container.current;
     const line = current.current;
-    if (list && line)
-      list.scrollTop =
-        line.offsetTop - (list.clientHeight - line.clientHeight) / 2;
+    if (!list || !line) return;
+    const initial = centeredLines.current !== lines;
+    centeredLines.current = lines;
+    list.scrollTo({
+      top: line.offsetTop - (list.clientHeight - line.clientHeight) / 2,
+      behavior: initial ? "instant" : "auto",
+    });
   }, [active, lines]);
+
+  useLayoutEffect(() => {
+    const list = container.current;
+    if (!list) return;
+    const observer = new ResizeObserver(() => {
+      const line = current.current;
+      if (!line) return;
+      list.scrollTo({
+        top: line.offsetTop - (list.clientHeight - line.clientHeight) / 2,
+        behavior: "instant",
+      });
+    });
+    observer.observe(list);
+    return () => observer.disconnect();
+  }, [lines]);
 
   if (!lines?.length)
     return (
@@ -348,7 +369,7 @@ function QueueRow({
           src={item.cover}
           alt=""
           draggable={false}
-          className="size-12 shrink-0 rounded-lg @md:size-14"
+          className="size-[clamp(3rem,calc(1.5rem+6.25cqw),3.5rem)] shrink-0 rounded-lg"
         />
         <span className="truncate">
           {item.title}
@@ -439,10 +460,16 @@ export function Queue(props: QueueProps) {
     if (!container) return;
 
     const scroller = container;
-    const snapDistance = 24;
+    const snapDistance = 40;
     let timer: ReturnType<typeof setTimeout>;
+    let userScrolling = false;
+    function markUserScroll() {
+      userScrolling = true;
+    }
 
     function snapHeader() {
+      if (!userScrolling) return;
+      userScrolling = false;
       const current = scroller.scrollTop;
       let target = current;
       let distance = snapDistance;
@@ -458,12 +485,18 @@ export function Queue(props: QueueProps) {
     }
 
     function scheduleSnap() {
+      if (!userScrolling) return;
       clearTimeout(timer);
       timer = setTimeout(snapHeader, 150);
     }
+    const inputEvents = ["wheel", "touchmove", "pointerdown", "keydown"] as const;
+    for (const event of inputEvents)
+      container.addEventListener(event, markUserScroll, { passive: true });
     container.addEventListener("scroll", scheduleSnap, { passive: true });
     return () => {
       clearTimeout(timer);
+      for (const event of inputEvents)
+        container.removeEventListener(event, markUserScroll);
       container.removeEventListener("scroll", scheduleSnap);
     };
   }, [reduced]);
