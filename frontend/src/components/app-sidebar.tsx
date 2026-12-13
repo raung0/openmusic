@@ -17,10 +17,10 @@ import {
 const links = [navigation.home, navigation.search, navigation.library]
 
 const menuButtonClass = [
-  "relative isolate !overflow-visible !justify-start !px-3.5 text-base transition-colors",
+  "relative !overflow-visible !justify-start !px-3.5 text-base transition-colors",
   "hover:!bg-black/5 hover:!text-sidebar-foreground dark:hover:!bg-white/10",
-  "data-active:!bg-transparent data-active:!text-white dark:data-active:!text-neutral-950",
-  "data-active:hover:!bg-transparent data-active:hover:!text-white dark:data-active:hover:!text-neutral-950",
+  "data-active:!bg-transparent data-active:!text-sidebar-foreground",
+  "data-active:hover:!bg-transparent data-active:hover:!text-sidebar-foreground",
   "[&_svg]:size-5 [&>span]:whitespace-nowrap [&>span]:transition-opacity [&>span]:duration-150",
   "group-data-[collapsible=icon]:[&>span]:opacity-0",
   "motion-reduce:transition-none motion-reduce:[&>span]:transition-none",
@@ -56,7 +56,7 @@ export function AppSidebar() {
                     <motion.div
                       layoutId="sidebar-navigation-indicator"
                       transition={{ duration: reduceMotion ? 0 : 0.2 }}
-                      className="pointer-events-none absolute inset-0 -z-10 rounded-md bg-black dark:bg-white"
+                      className="pointer-events-none absolute inset-0 z-10 rounded-md bg-white mix-blend-difference"
                     />
                   )}
                   <Icon />
@@ -82,7 +82,7 @@ export function AppSidebar() {
                 <motion.div
                   layoutId="sidebar-navigation-indicator"
                   transition={{ duration: reduceMotion ? 0 : 0.2 }}
-                  className="pointer-events-none absolute inset-0 -z-10 rounded-md bg-black dark:bg-white"
+                  className="pointer-events-none absolute inset-0 z-10 rounded-md bg-white mix-blend-difference"
                 />
               )}
               <navigation.settings.icon />

@@ -114,7 +114,7 @@ export default function Layout({ renderPage }: { renderPage: (path?: string) => 
       </div>
       <div className="flex w-full shrink-0 flex-col">
         <PlayerControls className="w-full" />
-        <nav aria-label="Mobile navigation" className="grid box-border h-[5.125rem] shrink-0 grid-cols-4 bg-neutral-100 p-2 text-neutral-950 dark:bg-neutral-900 dark:text-neutral-50 md:hidden">
+        <nav aria-label="Mobile navigation" className="isolate grid box-border h-[5.125rem] shrink-0 grid-cols-4 bg-neutral-100 p-2 text-neutral-950 dark:bg-neutral-900 dark:text-neutral-50 md:hidden">
           <SidebarTrigger className={`${mobileButtonClass} w-full`} aria-label="Open sidebar">
             <span>Menu</span>
           </SidebarTrigger>
@@ -124,14 +124,14 @@ export default function Layout({ renderPage }: { renderPage: (path?: string) => 
               <Button
                 key={path}
                 variant="ghost"
-                className={`${mobileButtonClass} relative isolate !bg-transparent hover:!bg-transparent ${isActive ? "!text-white dark:!text-neutral-950" : ""}`}
+                className={`${mobileButtonClass} relative !bg-transparent transition-colors hover:!bg-transparent active:not-aria-[haspopup]:translate-none`}
                 render={<Link to={path} aria-current={isActive ? "page" : undefined} />}
               >
                 {isActive && (
                   <motion.div
                     layoutId="mobile-navigation-indicator"
                     transition={{ duration: reduceMotion ? 0 : 0.2 }}
-                    className="pointer-events-none absolute inset-0 -z-10 rounded-lg bg-black dark:bg-white"
+                    className="pointer-events-none absolute inset-0 z-10 rounded-lg bg-white mix-blend-difference"
                   />
                 )}
                 <Icon />
