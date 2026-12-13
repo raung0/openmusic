@@ -292,7 +292,9 @@
   .seek-track {
     height: var(--seek-height);
     margin-inline: var(--seek-gutter);
-    transition: height 500ms var(--seek-ease), margin 500ms var(--seek-ease);
+    transition:
+      height 500ms var(--seek-ease),
+      margin 500ms var(--seek-ease);
   }
 
   .seek-wave-image {
@@ -328,7 +330,10 @@
     inset-inline: var(--seek-gutter);
     width: calc(100% - 2 * var(--seek-gutter));
     height: var(--seek-height);
-    transition: inset-inline 500ms var(--seek-ease), width 500ms var(--seek-ease), height 500ms var(--seek-ease);
+    transition:
+      inset-inline 500ms var(--seek-ease),
+      width 500ms var(--seek-ease),
+      height 500ms var(--seek-ease);
   }
 
   .seek-times {
@@ -339,7 +344,10 @@
     translate: 0 var(--seek-label-shift);
     font-size: var(--seek-label-size);
     pointer-events: none;
-    transition: top 500ms var(--seek-ease), translate 500ms var(--seek-ease), font-size 500ms var(--seek-ease);
+    transition:
+      top 500ms var(--seek-ease),
+      translate 500ms var(--seek-ease),
+      font-size 500ms var(--seek-ease);
   }
 
   .player[aria-modal] .seek-times {
@@ -347,8 +355,12 @@
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .seek-timeline, .seek-track, .seek-wave-image,
-    .seek-simple-line, .seek-input, .seek-times,
+    .seek-timeline,
+    .seek-track,
+    .seek-wave-image,
+    .seek-simple-line,
+    .seek-input,
+    .seek-times,
     .player:not([aria-modal]) .seek-wave-image,
     .player:not([aria-modal]) .seek-simple-line {
       transition: none;

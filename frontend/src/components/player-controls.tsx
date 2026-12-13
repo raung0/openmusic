@@ -157,7 +157,8 @@ export function PlayerControls({
       >
         <motion.button
           ref={opener}
-          layout={!mobile} layoutDependency={layoutDependency}
+          layout={!mobile}
+          layoutDependency={layoutDependency}
           onClick={fullscreen ? close : () => open()}
           aria-label={fullscreen ? "Collapse player" : "Open fullscreen player"}
           className="player-cover group/cover relative block aspect-square shrink-0 overflow-hidden"
@@ -177,10 +178,15 @@ export function PlayerControls({
           )}
         </motion.button>
         <motion.div
-          layout={position} layoutDependency={layoutDependency}
+          layout={position}
+          layoutDependency={layoutDependency}
           className={`player-details flex min-w-0 flex-col ${fullscreen ? `w-full md:mt-4 md:px-1 ${panel ? "items-start" : "items-center"}` : "items-start"}`}
         >
-          <motion.div layout={position} layoutDependency={layoutDependency} className="flex w-fit max-w-full items-center gap-1.5">
+          <motion.div
+            layout={position}
+            layoutDependency={layoutDependency}
+            className="flex w-fit max-w-full items-center gap-1.5"
+          >
             <motion.span key={track.id} {...trackFade} className="truncate">
               {track.title}
             </motion.span>
@@ -204,8 +210,14 @@ export function PlayerControls({
               <Heart size={16} fill={favorite ? "currentColor" : "none"} />
             </motion.button>
           </motion.div>
-          <motion.p layout={position} layoutDependency={layoutDependency} className="w-fit max-w-full truncate opacity-75">
-            <motion.span key={track.id} {...trackFade}>{track.artist}</motion.span>
+          <motion.p
+            layout={position}
+            layoutDependency={layoutDependency}
+            className="w-fit max-w-full truncate opacity-75"
+          >
+            <motion.span key={track.id} {...trackFade}>
+              {track.artist}
+            </motion.span>
           </motion.p>
         </motion.div>
       </div>
@@ -232,7 +244,8 @@ export function PlayerControls({
         aria-label="Playback controls"
       >
         <motion.button
-          layout={position} layoutDependency={layoutDependency}
+          layout={position}
+          layoutDependency={layoutDependency}
           aria-label="Shuffle"
           aria-pressed={shuffled}
           onClick={shuffle}
@@ -241,7 +254,8 @@ export function PlayerControls({
           <Shuffle />
         </motion.button>
         <motion.button
-          layout={position} layoutDependency={layoutDependency}
+          layout={position}
+          layoutDependency={layoutDependency}
           aria-label="Rewind"
           onClick={() => setTime(Math.max(0, time - 10))}
           {...extra}
@@ -249,7 +263,8 @@ export function PlayerControls({
           <StepBack />
         </motion.button>
         <motion.button
-          layout={position} layoutDependency={layoutDependency}
+          layout={position}
+          layoutDependency={layoutDependency}
           aria-label="Previous track"
           onClick={() => play(order[index - 1] ?? track)}
           {...reveal(mobile)}
@@ -257,7 +272,8 @@ export function PlayerControls({
           <SkipBack />
         </motion.button>
         <motion.button
-          layout={position} layoutDependency={layoutDependency}
+          layout={position}
+          layoutDependency={layoutDependency}
           aria-label={playing ? "Pause" : "Play"}
           onClick={() =>
             time >= track.duration ? play(track) : setPlaying(!playing)
@@ -267,7 +283,8 @@ export function PlayerControls({
           <PlayIcon size={25} fill="currentColor" />
         </motion.button>
         <motion.button
-          layout={position} layoutDependency={layoutDependency}
+          layout={position}
+          layoutDependency={layoutDependency}
           aria-label="Next track"
           disabled={!nextTrack}
           onClick={() => nextTrack && play(nextTrack)}
@@ -276,7 +293,8 @@ export function PlayerControls({
           <SkipForward />
         </motion.button>
         <motion.button
-          layout={position} layoutDependency={layoutDependency}
+          layout={position}
+          layoutDependency={layoutDependency}
           aria-label="Fast forward"
           onClick={() => setTime(Math.min(track.duration, time + 10))}
           {...extra}
@@ -284,7 +302,8 @@ export function PlayerControls({
           <StepForward />
         </motion.button>
         <motion.button
-          layout={position} layoutDependency={layoutDependency}
+          layout={position}
+          layoutDependency={layoutDependency}
           aria-label="Repeat track"
           aria-pressed={repeat}
           onClick={() => setRepeat(!repeat)}
@@ -300,7 +319,8 @@ export function PlayerControls({
     const hidden = mobile && !fullscreen;
     return (
       <motion.div
-        layout={position} layoutDependency={layoutDependency}
+        layout={position}
+        layoutDependency={layoutDependency}
         inert={hidden}
         style={{ opacity: mobile ? progress : 1 }}
         className={`player-tools absolute flex w-fit items-center gap-1 md:bottom-7.5 ${fullscreen ? "md:right-7.5" : "md:right-3"}`}
@@ -371,11 +391,17 @@ export function PlayerControls({
                   <h2 className="text-xl font-medium">
                     {lastSidebar === "lyrics" ? "Lyrics" : "Queue"}
                   </h2>
-                  <button className={iconButton} aria-label="Close sidebar" onClick={() => setSidebar(null)}>
+                  <button
+                    className={iconButton}
+                    aria-label="Close sidebar"
+                    onClick={() => setSidebar(null)}
+                  >
                     <X />
                   </button>
                 </header>
-                <div className="min-h-0 flex-1">{panelContent(lastSidebar)}</div>
+                <div className="min-h-0 flex-1">
+                  {panelContent(lastSidebar)}
+                </div>
               </aside>
             )}
           </div>,
@@ -430,7 +456,8 @@ export function PlayerControls({
             <div className="absolute inset-0 bg-white/60 dark:bg-black/65" />
           </div>
           <motion.button
-            layout={position} layoutDependency={layoutDependency}
+            layout={position}
+            layoutDependency={layoutDependency}
             inert={!fullscreen}
             style={{ opacity: fullscreenOpacity }}
             aria-label="Close fullscreen player"
@@ -440,7 +467,8 @@ export function PlayerControls({
             <ChevronDown />
           </motion.button>
           <motion.div
-            layout={position} layoutDependency={layoutDependency}
+            layout={position}
+            layoutDependency={layoutDependency}
             inert={!fullscreen}
             style={{ opacity: fullscreenOpacity }}
             className="player-modes absolute top-2 right-3 z-10 flex h-10 items-center gap-2"
@@ -484,7 +512,8 @@ export function PlayerControls({
             </AnimatePresence>
           </div>
           <motion.div
-            layout={!mobile} layoutDependency={layoutDependency}
+            layout={!mobile}
+            layoutDependency={layoutDependency}
             inert={mobile && !fullscreen}
             style={{ opacity: mobile ? fullscreenOpacity : 1 }}
             className={`player-waveform ${fullscreen ? "" : "absolute inset-x-(--player-inset) bottom-0"}`}

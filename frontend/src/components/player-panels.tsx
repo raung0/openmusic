@@ -63,13 +63,16 @@ export function Waveform({
   const animation = useRef<Animation | null>(null);
   const [count, setCount] = useState(200);
   const [scalable, setScalable] = useState(false);
-  const image = useMemo(() => waveformImage(count, scalable), [count, scalable]);
+  const image = useMemo(
+    () => waveformImage(count, scalable),
+    [count, scalable],
+  );
   useEffect(() => {
     const desktop = window.matchMedia("(width >= 48rem)");
     const updateViewport = () => {
       setScalable(desktop.matches);
       if (desktop.matches) {
-        setCount(Math.max(2, Math.floor(window.innerWidth * 0.89 / 5)));
+        setCount(Math.max(2, Math.floor((window.innerWidth * 0.89) / 5)));
       } else if (waveform.current) {
         setCount(Math.max(2, Math.floor(waveform.current.clientWidth / 5)));
       }
@@ -108,7 +111,10 @@ export function Waveform({
 
   return (
     <div className="seek-timeline relative select-none">
-      <div ref={waveform} className="seek-track relative h-(--wave-bars) invert dark:invert-0">
+      <div
+        ref={waveform}
+        className="seek-track relative h-(--wave-bars) invert dark:invert-0"
+      >
         <img
           src={image}
           alt=""
@@ -138,10 +144,16 @@ export function Waveform({
         className="seek-input absolute inset-0 size-full cursor-pointer opacity-0 outline-none"
       />
       <div className="seek-times mt-1 flex justify-between text-base tabular-nums opacity-90">
-        <motion.span layout={scalable ? "position" : false} layoutDependency={layoutDependency}>
+        <motion.span
+          layout={scalable ? "position" : false}
+          layoutDependency={layoutDependency}
+        >
           {timestamp(time)}
         </motion.span>
-        <motion.span layout={scalable ? "position" : false} layoutDependency={layoutDependency}>
+        <motion.span
+          layout={scalable ? "position" : false}
+          layoutDependency={layoutDependency}
+        >
           {timestamp(track.duration)}
         </motion.span>
       </div>
@@ -473,7 +485,9 @@ export function Queue(props: QueueProps) {
       const current = scroller.scrollTop;
       let target = current;
       let distance = snapDistance;
-      for (const header of scroller.querySelectorAll<HTMLElement>("[data-queue-snap]")) {
+      for (const header of scroller.querySelectorAll<HTMLElement>(
+        "[data-queue-snap]",
+      )) {
         const offset = header.offsetTop - current;
         if (Math.abs(offset) <= distance) {
           distance = Math.abs(offset);
@@ -481,7 +495,10 @@ export function Queue(props: QueueProps) {
         }
       }
       if (Math.abs(target - current) > 1)
-        scroller.scrollTo({ top: target, behavior: reduced ? "instant" : "smooth" });
+        scroller.scrollTo({
+          top: target,
+          behavior: reduced ? "instant" : "smooth",
+        });
     }
 
     function scheduleSnap() {
@@ -489,7 +506,12 @@ export function Queue(props: QueueProps) {
       clearTimeout(timer);
       timer = setTimeout(snapHeader, 150);
     }
-    const inputEvents = ["wheel", "touchmove", "pointerdown", "keydown"] as const;
+    const inputEvents = [
+      "wheel",
+      "touchmove",
+      "pointerdown",
+      "keydown",
+    ] as const;
     for (const event of inputEvents)
       container.addEventListener(event, markUserScroll, { passive: true });
     container.addEventListener("scroll", scheduleSnap, { passive: true });
@@ -511,7 +533,12 @@ export function Queue(props: QueueProps) {
       >
         {history.length > 0 && (
           <section className="grid grid-cols-1 gap-2 pb-5">
-            <h2 data-queue-snap className="border-b border-current/40 pb-1 text-xl">History</h2>
+            <h2
+              data-queue-snap
+              className="border-b border-current/40 pb-1 text-xl"
+            >
+              History
+            </h2>
             {history.map((item) => (
               <QueueRow key={item.queueId} {...row} item={item} />
             ))}
@@ -540,7 +567,12 @@ export function Queue(props: QueueProps) {
             <QueueRow key={track.queueId} {...row} item={track} />
           </section>
           <section className="grid grid-cols-1 gap-2">
-            <h2 data-queue-snap className="border-b border-current/40 pb-1 text-xl">Next Up</h2>
+            <h2
+              data-queue-snap
+              className="border-b border-current/40 pb-1 text-xl"
+            >
+              Next Up
+            </h2>
             <Reorder.Group
               axis="y"
               values={upcoming}
@@ -561,7 +593,10 @@ export function Queue(props: QueueProps) {
           </section>
           {suggestions.length > 0 && (
             <section className="grid grid-cols-1 gap-2">
-              <h2 data-queue-snap className="border-b border-current/40 pb-1 text-xl">
+              <h2
+                data-queue-snap
+                className="border-b border-current/40 pb-1 text-xl"
+              >
                 Autoplay
               </h2>
               <Reorder.Group
