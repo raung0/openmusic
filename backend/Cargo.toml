@@ -15,3 +15,5 @@ tracing = "0.1"
 tracing-subscriber = { version = "0.3.0", features = ["env-filter"] }
 sea-orm = { version = "1.1", features = ["sqlx-sqlite", "runtime-tokio-rustls"] }
 sea-orm-migration = { version = "1.1", features = ["sqlx-sqlite", "runtime-tokio-rustls"] }
+argon2 = { version = "0.5", features = ["std"] }
+jsonwebtoken = { version = "10", default-features = false, features = ["rust_crypto"] }

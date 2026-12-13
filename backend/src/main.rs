@@ -4,6 +4,7 @@ use tracing_subscriber::{EnvFilter, layer::SubscriberExt as _, util::SubscriberI
 use crate::application::Application;
 
 mod application;
+mod auth;
 mod database;
 mod plugin;
 mod traits;

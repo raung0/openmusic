@@ -6,7 +6,39 @@ pub struct Migrator;
 #[async_trait::async_trait]
 impl MigratorTrait for Migrator {
     fn migrations() -> Vec<Box<dyn MigrationTrait>> {
-        vec![Box::new(CreatePluginSettings)]
+        vec![Box::new(CreatePluginSettings), Box::new(CreateUsers)]
+    }
+}
+
+struct CreateUsers;
+
+impl MigrationName for CreateUsers {
+    fn name(&self) -> &str {
+        "migration_create_users"
+    }
+}
+
+#[async_trait::async_trait]
+impl MigrationTrait for CreateUsers {
+    async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
+        manager.get_connection().execute_unprepared(
+            "CREATE TABLE users (\
+                id INTEGER PRIMARY KEY AUTOINCREMENT, \
+                username TEXT NOT NULL UNIQUE, \
+                password_hash TEXT NOT NULL, \
+                display_name TEXT NOT NULL, \
+                account_type TEXT NOT NULL CHECK (account_type IN ('Admin', 'User', 'Guest'))\
+            )"
+        ).await?;
+        Ok(())
+    }
+
+    async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
+        manager
+            .get_connection()
+            .execute_unprepared("DROP TABLE users")
+            .await?;
+        Ok(())
     }
 }
 
