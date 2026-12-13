@@ -38,7 +38,7 @@ export function AppSidebar() {
   }
 
   return (
-    <Sidebar collapsible="icon">
+    <Sidebar collapsible="icon" className="md:absolute md:h-full">
       <SidebarContent className="!overflow-visible">
         <SidebarGroup>
           <SidebarMenu>

@@ -1,5 +1,6 @@
 import { SidebarProvider, SidebarInset, SidebarTrigger, useSidebar } from "@/components/ui/sidebar"
 import { AppSidebar } from "../components/app-sidebar"
+import { PlayerControls } from "../components/player-controls"
 import { Button } from "@/components/ui/button"
 import { Link, matchPath, useLocation, useNavigate } from "react-router"
 import { AnimatePresence, animate, motion, useMotionValue, useReducedMotion } from "motion/react"
@@ -61,7 +62,7 @@ function PageContent({ renderPage }: { renderPage: (path?: string) => React.Reac
     <main
       {...handlers}
       ref={(node) => { mainRef.current = node; handlers.ref(node) }}
-      className="relative flex-1 overflow-hidden bg-white text-black dark:bg-black dark:text-white"
+      className="relative min-h-0 flex-1 overflow-x-hidden overflow-y-auto bg-white text-black dark:bg-black dark:text-white"
       style={{ touchAction: "pan-y" }}
     >
       {isMobile ? (
@@ -103,38 +104,49 @@ function PageContent({ renderPage }: { renderPage: (path?: string) => React.Reac
 export default function Layout({ renderPage }: { renderPage: (path?: string) => React.ReactNode }) {
   const { pathname } = useLocation()
   const reduceMotion = useReducedMotion()
-  return (
-    <SidebarProvider>
-      <AppSidebar />
-      <SidebarInset>
-        <PageContent renderPage={renderPage} />
-      </SidebarInset>
-      <nav aria-label="Mobile navigation" className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-4 border-t bg-neutral-100 p-2 text-neutral-950 dark:bg-neutral-900 dark:text-neutral-50 md:hidden">
-        <SidebarTrigger className={`${mobileButtonClass} w-full`} aria-label="Open sidebar">
-          <span>Menu</span>
-        </SidebarTrigger>
-        {mobileLinks.map(({ title, path, icon: Icon }) => {
-          const isActive = !!matchPath(path, pathname)
-          return (
-            <Button
-              key={path}
-              variant="ghost"
-              className={`${mobileButtonClass} relative isolate !bg-transparent hover:!bg-transparent ${isActive ? "!text-white dark:!text-neutral-950" : ""}`}
-              render={<Link to={path} aria-current={isActive ? "page" : undefined} />}
-            >
-              {isActive && (
-                <motion.div
-                  layoutId="mobile-navigation-indicator"
-                  transition={{ duration: reduceMotion ? 0 : 0.2 }}
-                  className="pointer-events-none absolute inset-0 -z-10 rounded-lg bg-black dark:bg-white"
-                />
-              )}
-              <Icon />
-              <span>{title}</span>
-            </Button>
-          )
-        })}
-      </nav>
+  const base_container = (
+    <SidebarProvider className="min-h-0 flex-1 flex-col">
+      <div className="relative flex min-h-0 flex-1">
+        <AppSidebar />
+        <SidebarInset className="min-h-0">
+          <PageContent renderPage={renderPage} />
+        </SidebarInset>
+      </div>
+      <div className="flex w-full shrink-0 flex-col">
+        <PlayerControls className="w-full" />
+        <nav aria-label="Mobile navigation" className="grid box-border h-[5.125rem] shrink-0 grid-cols-4 bg-neutral-100 p-2 text-neutral-950 dark:bg-neutral-900 dark:text-neutral-50 md:hidden">
+          <SidebarTrigger className={`${mobileButtonClass} w-full`} aria-label="Open sidebar">
+            <span>Menu</span>
+          </SidebarTrigger>
+          {mobileLinks.map(({ title, path, icon: Icon }) => {
+            const isActive = !!matchPath(path, pathname)
+            return (
+              <Button
+                key={path}
+                variant="ghost"
+                className={`${mobileButtonClass} relative isolate !bg-transparent hover:!bg-transparent ${isActive ? "!text-white dark:!text-neutral-950" : ""}`}
+                render={<Link to={path} aria-current={isActive ? "page" : undefined} />}
+              >
+                {isActive && (
+                  <motion.div
+                    layoutId="mobile-navigation-indicator"
+                    transition={{ duration: reduceMotion ? 0 : 0.2 }}
+                    className="pointer-events-none absolute inset-0 -z-10 rounded-lg bg-black dark:bg-white"
+                  />
+                )}
+                <Icon />
+                <span>{title}</span>
+              </Button>
+            )
+          })}
+        </nav>
+      </div>
     </SidebarProvider>
+  )
+
+  return (
+    <div className="flex h-dvh w-full flex-col overflow-hidden">
+      {base_container}
+    </div>
   )
 }
