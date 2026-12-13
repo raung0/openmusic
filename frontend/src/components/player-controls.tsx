@@ -171,9 +171,9 @@ export function PlayerControls({
         </motion.button>
         <motion.div
           layout={position}
-          className={`player-details ${fullscreen ? "md:mt-4 md:px-1" : "min-w-0"}`}
+          className={`player-details flex min-w-0 flex-col ${fullscreen ? `w-full md:mt-4 md:px-1 ${panel ? "items-start" : "items-center"}` : "items-start"}`}
         >
-          <div className="flex items-center gap-1.5">
+          <motion.div layout={position} className="flex w-fit max-w-full items-center gap-1.5">
             <span className="truncate">{track.title}</span>
             <motion.button
               aria-label="Favorite"
@@ -191,8 +191,10 @@ export function PlayerControls({
             >
               <Heart size={16} fill={favorite ? "currentColor" : "none"} />
             </motion.button>
-          </div>
-          <p className="truncate opacity-75">{track.artist}</p>
+          </motion.div>
+          <motion.p layout={position} className="w-fit max-w-full truncate opacity-75">
+            {track.artist}
+          </motion.p>
         </motion.div>
       </div>
     );
