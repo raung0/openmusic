@@ -565,31 +565,32 @@ export function Queue(props: QueueProps) {
             </h2>
             <QueueRow key={track.queueId} {...row} item={track} />
           </section>
-          <section className="grid grid-cols-1 gap-2">
-            <h2
-              data-queue-snap
-              className="border-b border-current/40 pb-1 text-xl"
-            >
-              Next Up
-            </h2>
-            <Reorder.Group
-              axis="y"
-              values={upcoming}
-              onReorder={reorder}
-              className="grid grid-cols-1 gap-2"
-            >
-              {upcoming.map((item) => (
-                <QueueRow
-                  key={item.queueId}
-                  {...row}
-                  item={item}
-                  items={upcoming}
-                  reorder={reorder}
-                />
-              ))}
-            </Reorder.Group>
-            {!upcoming.length && <p className="opacity-70">End of queue</p>}
-          </section>
+          {upcoming.length > 0 && (
+            <section className="grid grid-cols-1 gap-2">
+              <h2
+                data-queue-snap
+                className="border-b border-current/40 pb-1 text-xl"
+              >
+                Next Up
+              </h2>
+              <Reorder.Group
+                axis="y"
+                values={upcoming}
+                onReorder={reorder}
+                className="grid grid-cols-1 gap-2"
+              >
+                {upcoming.map((item) => (
+                  <QueueRow
+                    key={item.queueId}
+                    {...row}
+                    item={item}
+                    items={upcoming}
+                    reorder={reorder}
+                  />
+                ))}
+              </Reorder.Group>
+            </section>
+          )}
           {suggestions.length > 0 && (
             <section className="grid grid-cols-1 gap-2">
               <h2
