@@ -1,6 +1,15 @@
 import { Popover } from "@base-ui/react/popover";
 import { Slider } from "@base-ui/react/slider";
-import { GripVertical, Group, Speaker, Volume2, VolumeX } from "lucide-react";
+import {
+  GripVertical,
+  Group,
+  Speaker,
+  Volume2,
+  VolumeX,
+  Play,
+  Pause,
+  SkipForward,
+} from "lucide-react";
 import {
   AnimatePresence,
   LayoutGroup,
@@ -11,6 +20,10 @@ import {
 import { useId, useRef, useState } from "react";
 
 import { peakVolume, type Levels, type SetVolume } from "./use-outputs";
+
+import type { Track } from "./player-data";
+
+type OutputPlayback = { track: Track; playing: boolean; canSkip: boolean };
 
 type Popup = "volume" | "output" | null;
 
@@ -113,7 +126,7 @@ function SpeakerRow({
         else drag(info.point.x, info.point.y, true);
       }}
       whileDrag={{ scale: 1.025, boxShadow: "0 8px 26px #0003" }}
-      className={`relative flex items-center gap-1 rounded-xl ${dragging ? "pointer-events-none z-20 bg-white dark:bg-neutral-800" : ""}`}
+      className={`relative flex items-center gap-1 rounded-xl ${dragging ? "pointer-events-none z-20 bg-neutral-800" : ""}`}
     >
       <button
         aria-label={`Group ${name}`}
@@ -142,6 +155,8 @@ function SpeakerRow({
 }
 
 type SpeakerListProps = {
+  outputPlayback: Record<string, OutputPlayback>;
+  controlOutput: (name: string, action: "toggle" | "next") => void;
   groups: string[][];
   setGroups: (groups: string[][]) => void;
   active: string;
@@ -157,6 +172,8 @@ function SpeakerList({
   setActive,
   levels,
   setVolume,
+  outputPlayback,
+  controlOutput,
 }: SpeakerListProps) {
   const id = useId();
   const list = useRef<HTMLDivElement>(null);
@@ -246,84 +263,121 @@ function SpeakerList({
         layoutScroll
         className="grid max-h-[min(75dvh,var(--available-height))] gap-2.5 overflow-y-auto overscroll-contain p-3 sm:p-4"
       >
-        {groups.map((group, index) => (
-          <motion.div
-            key={group[0]}
-            data-speaker-group={group[0]}
-            layout
-            onClick={(event) => {
-              if (
-                event.target instanceof Element &&
-                event.target.closest("button, [data-volume-slider]")
-              )
-                return;
-              setActive(group[0]);
-            }}
-            initial={{ opacity: 0, y: reduced ? 0 : 8 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{
-              duration: reduced ? 0 : 0.22,
-              delay: reduced ? 0 : index * 0.035,
-              layout: { duration: reduced ? 0 : 0.28 },
-            }}
-            className={`relative grid cursor-pointer gap-3 rounded-xl px-2 py-3 ring-inset transition-colors sm:px-3 ${group.includes(active) ? "z-10" : ""} ${
-              target === group[0]
-                ? "bg-neutral-200 ring-2 ring-current dark:bg-neutral-700"
-                : "bg-neutral-100 hover:bg-neutral-200 dark:bg-[#151515] dark:hover:bg-neutral-800"
-            }`}
-          >
-            {group.includes(active) && (
-              <motion.div
-                layoutId="active-output"
-                transition={{ duration: reduced ? 0 : 0.22, ease: "easeOut" }}
-                className="pointer-events-none absolute inset-0 z-30 rounded-xl border border-current"
-              />
-            )}
-            {(insertAt === index ||
-              (insertAt === groups.length && index === groups.length - 1)) && (
-              <motion.div
-                layoutId="insert-line"
-                transition={{ duration: reduced ? 0 : 0.12 }}
-                className={`pointer-events-none absolute inset-x-1 z-30 h-0.5 rounded-full bg-current ${insertAt === index ? "-top-1.5" : "-bottom-1.5"}`}
-              />
-            )}
-            {group.length > 1 && (
-              <motion.div
-                layout="position"
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                className="flex items-center gap-1"
+        {groups.map((group, index) => {
+          const playback = outputPlayback[group[0]];
+          const label = group.join(", ");
+          return (
+            <motion.div
+              key={group[0]}
+              data-speaker-group={group[0]}
+              layout
+              onClick={(event) => {
+                if (
+                  event.target instanceof Element &&
+                  event.target.closest("button, [data-volume-slider]")
+                )
+                  return;
+                setActive(group[0]);
+              }}
+              initial={{ opacity: 0, y: reduced ? 0 : 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{
+                duration: reduced ? 0 : 0.22,
+                delay: reduced ? 0 : index * 0.035,
+                layout: { duration: reduced ? 0 : 0.28 },
+              }}
+              className={`relative isolate grid cursor-pointer gap-3 rounded-xl bg-neutral-800 px-2 py-3 text-white ring-inset sm:px-3 ${group.includes(active) ? "z-10" : ""} ${
+                target === group[0] ? "ring-2 ring-current" : ""
+              }`}
+            >
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 -z-10 overflow-hidden rounded-xl"
               >
+                <img
+                  src={playback.track.cover}
+                  alt=""
+                  className="size-full scale-125 object-cover blur-xl"
+                />
+                <div className="absolute inset-0 bg-black/60" />
+              </div>
+              <div className="flex min-w-0 items-center gap-2 pl-1">
+                <div className="min-w-0 flex-1">
+                  <div className="truncate text-sm">{playback.track.title}</div>
+                  <div className="truncate text-xs opacity-80">
+                    {playback.track.artist}
+                  </div>
+                </div>
                 <button
-                  aria-label={`Ungroup ${group.join(", ")}`}
-                  title="Ungroup speakers"
-                  className="flex size-8 shrink-0 items-center justify-center rounded-lg hover:bg-current/10"
-                  onClick={() => ungroup(group)}
+                  aria-label={`${playback.playing ? "Pause" : "Play"} ${label}`}
+                  onClick={() => controlOutput(group[0], "toggle")}
+                  className="flex size-10 shrink-0 items-center justify-center rounded-full hover:bg-white/20"
                 >
-                  <Group size={24} />
+                  {playback.playing ? <Pause size={22} /> : <Play size={22} />}
                 </button>
-                <VolumeSlider
-                  devices={group}
+                <button
+                  aria-label={`Next track on ${label}`}
+                  disabled={!playback.canSkip}
+                  onClick={() => controlOutput(group[0], "next")}
+                  className="flex size-10 shrink-0 items-center justify-center rounded-full enabled:hover:bg-white/20 disabled:opacity-40"
+                >
+                  <SkipForward size={22} />
+                </button>
+              </div>
+              {group.includes(active) && (
+                <motion.div
+                  layoutId="active-output"
+                  transition={{ duration: reduced ? 0 : 0.22, ease: "easeOut" }}
+                  className="pointer-events-none absolute inset-0 z-30 rounded-xl border border-current"
+                />
+              )}
+              {(insertAt === index ||
+                (insertAt === groups.length &&
+                  index === groups.length - 1)) && (
+                <motion.div
+                  layoutId="insert-line"
+                  transition={{ duration: reduced ? 0 : 0.12 }}
+                  className={`pointer-events-none absolute inset-x-1 z-30 h-0.5 rounded-full bg-current ${insertAt === index ? "-top-1.5" : "-bottom-1.5"}`}
+                />
+              )}
+              {group.length > 1 && (
+                <motion.div
+                  layout="position"
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  className="flex items-center gap-1"
+                >
+                  <button
+                    aria-label={`Ungroup ${group.join(", ")}`}
+                    title="Ungroup speakers"
+                    className="flex size-8 shrink-0 items-center justify-center rounded-lg hover:bg-current/10"
+                    onClick={() => ungroup(group)}
+                  >
+                    <Group size={24} />
+                  </button>
+                  <VolumeSlider
+                    devices={group}
+                    levels={levels}
+                    setVolume={setVolume}
+                  />
+                </motion.div>
+              )}
+              {group.map((name) => (
+                <SpeakerRow
+                  key={name}
+                  name={name}
                   levels={levels}
                   setVolume={setVolume}
+                  selected={picked === name}
+                  active={group.includes(active)}
+                  select={() => setActive(name)}
+                  pick={() => (picked ? move(picked, group) : setPicked(name))}
+                  drag={(x, y, drop) => dragSpeaker(name, group, x, y, drop)}
                 />
-              </motion.div>
-            )}
-            {group.map((name) => (
-              <SpeakerRow
-                key={name}
-                name={name}
-                levels={levels}
-                setVolume={setVolume}
-                selected={picked === name}
-                active={group.includes(active)}
-                select={() => setActive(name)}
-                pick={() => (picked ? move(picked, group) : setPicked(name))}
-                drag={(x, y, drop) => dragSpeaker(name, group, x, y, drop)}
-              />
-            ))}
-          </motion.div>
-        ))}
+              ))}
+            </motion.div>
+          );
+        })}
       </motion.div>
       <AnimatePresence>
         {separating && (

@@ -212,8 +212,59 @@ export function usePlayback(outputs: string[], active: string) {
     update({ order: next, original: original && next });
   }
 
+  function controlOutput(name: string, action: "toggle" | "next") {
+    sync();
+    setSessions((previous) => {
+      const state = previous[name];
+      if (!state) return previous;
+      if (action === "toggle") {
+        return { ...previous, [name]: { ...state, playing: !state.playing } };
+      }
+      if (state.index + 1 < state.order.length) {
+        return {
+          ...previous,
+          [name]: {
+            ...state,
+            index: state.index + 1,
+            position: 0,
+            playing: true,
+          },
+        };
+      }
+      const next = state.autoplay ? state.suggestions[0] : undefined;
+      if (!next) return previous;
+      return {
+        ...previous,
+        [name]: {
+          ...state,
+          ...consume(state, next),
+          order: [...state.order, next],
+          original: state.original && [...state.original, next],
+          index: state.index + 1,
+          position: 0,
+          playing: true,
+        },
+      };
+    });
+  }
+
+  const outputPlayback = Object.fromEntries(
+    Object.entries(sessions).map(([name, state]) => [
+      name,
+      {
+        track: state.order[state.index],
+        playing: state.playing,
+        canSkip:
+          state.index + 1 < state.order.length ||
+          (state.autoplay && state.suggestions.length > 0),
+      },
+    ]),
+  );
+
   return {
     ...session,
+    outputPlayback,
+    controlOutput,
     track,
     upcoming,
     nextTrack,

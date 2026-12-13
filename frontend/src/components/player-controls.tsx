@@ -66,6 +66,8 @@ export function PlayerControls({
     editQueue,
     reorder,
     reorderSuggestions,
+    outputPlayback,
+    controlOutput,
     regroup,
     play,
     time,
@@ -290,7 +292,7 @@ export function PlayerControls({
         className={`player-tools absolute flex w-fit items-center gap-1 md:bottom-7.5 ${fullscreen ? "md:right-7.5" : "md:right-3"}`}
       >
         <AudioControls
-          outputs={{ ...outputs, setGroups }}
+          outputs={{ ...outputs, setGroups, outputPlayback, controlOutput }}
           popup={popover}
           setPopup={setPopover}
           buttonClass={iconButton}
