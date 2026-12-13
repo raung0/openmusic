@@ -40,7 +40,7 @@ const iconButton =
   "flex size-10 shrink-0 items-center justify-center rounded-full transition-colors hover:bg-current/10 disabled:opacity-40 [&>svg]:size-[22px]";
 const toggleButton = `${iconButton} aria-pressed:bg-neutral-900 aria-pressed:text-white dark:aria-pressed:bg-white dark:aria-pressed:text-neutral-800`;
 const modeButton =
-  "flex min-h-9 items-center justify-center gap-1.5 rounded-full bg-white/40 text-xs transition-colors hover:bg-black/10 aria-pressed:bg-black/20 dark:bg-black/20 dark:hover:bg-white/15 dark:aria-pressed:bg-white/25 max-md:size-10 md:px-3";
+  "flex min-h-9 items-center justify-center gap-1.5 rounded-full bg-white/40 text-xs transition-colors hover:bg-black/10 dark:bg-black/20 dark:hover:bg-white/15 aria-pressed:bg-black aria-pressed:text-white aria-pressed:mix-blend-multiply aria-pressed:hover:bg-black dark:aria-pressed:bg-white dark:aria-pressed:text-black dark:aria-pressed:mix-blend-screen dark:aria-pressed:hover:bg-white max-md:size-10 md:px-3";
 type Panel = "lyrics" | "queue" | null;
 
 export function PlayerControls({
