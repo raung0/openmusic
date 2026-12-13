@@ -42,9 +42,9 @@ function waveformImage(count: number) {
     const height =
       2 +
       34 *
-        envelope *
-        (0.76 + 0.24 * Math.sin(i ** 2)) *
-        Math.min(1, x * 50, (1 - x) * 20);
+      envelope *
+      (0.76 + 0.24 * Math.sin(i ** 2)) *
+      Math.min(1, x * 50, (1 - x) * 20);
     return `M${i * 5 + 2.5} ${(20 - height / 2).toFixed(2)}v${height.toFixed(2)}`;
   }).join("");
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${count * 5} 40" preserveAspectRatio="none"><path d="${bars}" stroke="white" stroke-width="3" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>`;
@@ -255,8 +255,6 @@ type QueueProps = {
   reorderSuggestions: (items: Track[]) => void;
 };
 
-type QueueView = { type: "mix" | "track"; item: Track };
-
 function QueueRow({
   item,
   track,
@@ -264,7 +262,6 @@ function QueueRow({
   play,
   editQueue,
   reorder,
-  view,
   items,
   next,
   animateRows,
@@ -274,7 +271,6 @@ function QueueRow({
   items?: Track[];
   next?: Track;
   reorder?: QueueProps["reorder"];
-  view: (page: QueueView) => void;
 }) {
   const controls = useDragControls();
   const current = item === track;
@@ -289,7 +285,7 @@ function QueueRow({
     {
       label: "View endless mix",
       icon: InfinityIcon,
-      run: () => view({ type: "mix", item }),
+      run: () => { },
     },
     {
       label: "Move to end",
@@ -306,7 +302,7 @@ function QueueRow({
     {
       label: "Show track page",
       icon: Music2,
-      run: () => view({ type: "track", item }),
+      run: () => { },
     },
   ];
 
@@ -394,8 +390,7 @@ export function Queue(props: QueueProps) {
   const reduced = useReducedMotion();
   const list = useRef<HTMLDivElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
-  const [ready, setReady] = useState(false);
-  const [page, setPage] = useState<QueueView | null>(null);
+  const [ready] = useState(false);
   const index = order.indexOf(track);
   const history = order.slice(0, index);
   const upcoming = order.slice(index + 1);
@@ -404,63 +399,16 @@ export function Queue(props: QueueProps) {
     order,
     play,
     editQueue,
-    view: setPage,
     next: upcoming[0],
     animateRows: ready && !reduced,
   };
-  useEffect(() => {
-    const frame = requestAnimationFrame(() => setReady(!page));
-    return () => cancelAnimationFrame(frame);
-  }, [page]);
   useLayoutEffect(() => {
     if (!list.current || !heading.current) return;
     list.current.scrollTo({
       top: heading.current.offsetTop,
       behavior: ready && !reduced ? "smooth" : "instant",
     });
-  }, [track, page, reduced, ready]);
-  if (page) {
-    const { item, type } = page;
-    return (
-      <div
-        data-queue
-        className="flex max-h-full w-full flex-col gap-3 overflow-y-auto overscroll-contain @md:pl-6"
-      >
-        <button
-          className="flex items-center gap-2 self-start"
-          onClick={() => setPage(null)}
-        >
-          <ArrowLeft size={18} /> Queue
-        </button>
-        <h2 className="text-xl">
-          {item.title}
-          {type === "mix" && " · Endless mix"}
-        </h2>
-        <img
-          src={item.cover}
-          alt={item.album}
-          draggable={false}
-          className="size-28 rounded-lg"
-        />
-        <p>
-          {item.artist} · {item.album} · {timestamp(item.duration)}
-        </p>
-        {type === "mix" &&
-          [item, ...order.filter((other) => other !== item)].map((song) => (
-            <button
-              key={song.queueId}
-              className="rounded-lg p-2 text-left transition-colors duration-200 hover:bg-current/10 motion-reduce:transition-none"
-              onClick={() => {
-                play(song);
-                setPage(null);
-              }}
-            >
-              {song.title}
-            </button>
-          ))}
-      </div>
-    );
-  }
+  }, [track, reduced, ready]);
   return (
     <LayoutGroup id={id}>
       <motion.div
