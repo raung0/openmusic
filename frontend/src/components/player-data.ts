@@ -1,11 +1,11 @@
-const hybridTheory = {
-  artist: "Linkin Park",
-  album: "Hybrid Theory",
-  cover: "hybrid",
-};
-
 export const tracks = [
-  { ...hybridTheory, title: "In the End", duration: 216 },
+  {
+    title: "90210",
+    artist: "Travis Scott",
+    album: "Rodeo",
+    cover: "rodeo",
+    duration: 339,
+  },
   {
     title: "DADDY ! DADDY ! DO ! (feat. Airi Suzuki)",
     artist: "Masayuki Suzuki",
@@ -77,10 +77,34 @@ export const tracks = [
     duration: 338,
   },
   { title: "Show", artist: "Ado", album: "Show", cover: "show", duration: 190 },
-  { ...hybridTheory, title: "A Place for My Head", duration: 184 },
-  { ...hybridTheory, title: "Forgotten", duration: 194 },
-  { ...hybridTheory, title: "Cure for the Itch", duration: 157 },
-  { ...hybridTheory, title: "Pushing Me Away", duration: 191 },
+  {
+    title: "MY EYES",
+    artist: "Travis Scott",
+    album: "UTOPIA",
+    cover: "utopia",
+    duration: 251,
+  },
+  {
+    title: "Codeine Crazy",
+    artist: "Future",
+    album: "Monster",
+    cover: "monster",
+    duration: 346,
+  },
+  {
+    title: "Mask Off",
+    artist: "Future",
+    album: "FUTURE",
+    cover: "future",
+    duration: 204,
+  },
+  {
+    title: "Too Many Nights",
+    artist: "Metro Boomin",
+    album: "HEROES & VILLAINS",
+    cover: "heroes",
+    duration: 199,
+  },
   {
     title: "Ms. Jackson",
     artist: "Outkast",
@@ -88,8 +112,20 @@ export const tracks = [
     cover: "outkast",
     duration: 270,
   },
-  { ...hybridTheory, title: "Papercut", duration: 185 },
-  { ...hybridTheory, title: "One Step Closer", duration: 157 },
+  {
+    title: "No Pole",
+    artist: "Don Toliver",
+    album: "Love Sick (Deluxe)",
+    cover: "lovesick",
+    duration: 187,
+  },
+  {
+    title: "L$D",
+    artist: "A$AP Rocky",
+    album: "AT.LONG.LAST.A$AP",
+    cover: "alla",
+    duration: 238,
+  },
   {
     title: "Shinunoga E-Wa",
     artist: "Fujii Kaze",
@@ -97,9 +133,21 @@ export const tracks = [
     cover: "kaze",
     duration: 186,
   },
-  { ...hybridTheory, title: "With You", duration: 203 },
+  {
+    title: "Sky",
+    artist: "Playboi Carti",
+    album: "Whole Lotta Red",
+    cover: "wlr",
+    duration: 193,
+  },
   { title: "Snooze", artist: "SZA", album: "SOS", cover: "sza", duration: 202 },
-  { ...hybridTheory, title: "Points of Authority", duration: 200 },
+  {
+    title: "Oh My Dis Side",
+    artist: "Travis Scott",
+    album: "Rodeo",
+    cover: "rodeo",
+    duration: 351,
+  },
   {
     title: "HUMBLE.",
     artist: "Kendrick Lamar",
@@ -107,8 +155,20 @@ export const tracks = [
     cover: "damn",
     duration: 177,
   },
-  { ...hybridTheory, title: "Crawling", duration: 209 },
-  { ...hybridTheory, title: "Runaway", duration: 183 },
+  {
+    title: "I KNOW ?",
+    artist: "Travis Scott",
+    album: "UTOPIA",
+    cover: "utopia",
+    duration: 211,
+  },
+  {
+    title: "March Madness",
+    artist: "Future",
+    album: "56 Nights",
+    cover: "56nights",
+    duration: 244,
+  },
   {
     title: "Blinding Lights",
     artist: "The Weeknd",
@@ -116,7 +176,13 @@ export const tracks = [
     cover: "after",
     duration: 200,
   },
-  { ...hybridTheory, title: "By Myself", duration: 189 },
+  {
+    title: "Superhero (Heroes & Villains)",
+    artist: "Metro Boomin",
+    album: "HEROES & VILLAINS",
+    cover: "heroes",
+    duration: 182,
+  },
 ].map((song, id) => ({
   ...song,
   cover: `/covers/${song.cover}.jpg`,
