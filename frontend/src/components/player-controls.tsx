@@ -97,6 +97,11 @@ export function PlayerControls({
     ease: [0.32, 0, 0.16, 1] as const,
   };
   const favorite = favorites.includes(track.id);
+  const trackFade = {
+    initial: { opacity: reduced ? 1 : 0 },
+    animate: { opacity: 1 },
+    transition: { duration: reduced ? 0 : 0.25, ease: "easeOut" as const },
+  };
 
   function setGroups(groups: string[][]) {
     regroup(outputs.groups, groups);
@@ -157,7 +162,9 @@ export function PlayerControls({
           aria-label={fullscreen ? "Collapse player" : "Open fullscreen player"}
           className="player-cover group/cover relative block aspect-square shrink-0 overflow-hidden"
         >
-          <img
+          <motion.img
+            key={track.id}
+            {...trackFade}
             src={track.cover}
             alt={`${track.album} album cover`}
             draggable={false}
@@ -174,7 +181,9 @@ export function PlayerControls({
           className={`player-details flex min-w-0 flex-col ${fullscreen ? `w-full md:mt-4 md:px-1 ${panel ? "items-start" : "items-center"}` : "items-start"}`}
         >
           <motion.div layout={position} layoutDependency={layoutDependency} className="flex w-fit max-w-full items-center gap-1.5">
-            <span className="truncate">{track.title}</span>
+            <motion.span key={track.id} {...trackFade} className="truncate">
+              {track.title}
+            </motion.span>
             <motion.button
               aria-label="Favorite"
               aria-pressed={favorite}
@@ -196,7 +205,7 @@ export function PlayerControls({
             </motion.button>
           </motion.div>
           <motion.p layout={position} layoutDependency={layoutDependency} className="w-fit max-w-full truncate opacity-75">
-            {track.artist}
+            <motion.span key={track.id} {...trackFade}>{track.artist}</motion.span>
           </motion.p>
         </motion.div>
       </div>
@@ -412,7 +421,9 @@ export function PlayerControls({
               fullscreen ? "md:h-dvh" : "md:h-(--bar-height)"
             }`}
           >
-            <div
+            <motion.div
+              key={track.id}
+              {...trackFade}
               className="absolute -inset-12 bg-cover bg-center blur-xl"
               style={{ backgroundImage: `url("${track.cover}")` }}
             />
