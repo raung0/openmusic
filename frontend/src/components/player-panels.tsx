@@ -432,27 +432,63 @@ export function Queue(props: QueueProps) {
       top: heading.current.offsetTop,
       behavior: ready && !reduced ? "smooth" : "instant",
     });
-  }, [track, reduced, ready]);
+  }, [track.queueId, reduced, ready]);
+
+  useEffect(() => {
+    const container = list.current;
+    if (!container) return;
+
+    const scroller = container;
+    const snapDistance = 24;
+    let timer: ReturnType<typeof setTimeout>;
+
+    function snapHeader() {
+      const current = scroller.scrollTop;
+      let target = current;
+      let distance = snapDistance;
+      for (const header of scroller.querySelectorAll<HTMLElement>("[data-queue-snap]")) {
+        const offset = header.offsetTop - current;
+        if (Math.abs(offset) <= distance) {
+          distance = Math.abs(offset);
+          target = header.offsetTop;
+        }
+      }
+      if (Math.abs(target - current) > 1)
+        scroller.scrollTo({ top: target, behavior: reduced ? "instant" : "smooth" });
+    }
+
+    function scheduleSnap() {
+      clearTimeout(timer);
+      timer = setTimeout(snapHeader, 150);
+    }
+    container.addEventListener("scroll", scheduleSnap, { passive: true });
+    return () => {
+      clearTimeout(timer);
+      container.removeEventListener("scroll", scheduleSnap);
+    };
+  }, [reduced]);
+
   return (
     <LayoutGroup id={id}>
       <motion.div
         ref={list}
         data-queue
         layoutScroll
-        className="relative h-full w-full overflow-y-auto overscroll-contain [overflow-anchor:none] @md:pl-6"
+        className="relative h-full w-full overflow-y-auto overscroll-contain [container-type:size] [overflow-anchor:none] @md:pl-6"
       >
         {history.length > 0 && (
           <section className="grid grid-cols-1 gap-2 pb-5">
-            <h2 className="border-b border-current/40 pb-1 text-xl">History</h2>
+            <h2 data-queue-snap className="border-b border-current/40 pb-1 text-xl">History</h2>
             {history.map((item) => (
               <QueueRow key={item.queueId} {...row} item={item} />
             ))}
           </section>
         )}
-        <div className="grid min-h-full grid-cols-1 content-start gap-2">
+        <div className="grid grid-cols-1 content-start gap-2 [&>section:last-child]:min-h-[100cqh] [&>section:last-child]:content-start">
           <section className="grid grid-cols-1 gap-2">
             <h2
               ref={heading}
+              data-queue-snap
               className="flex items-center justify-between border-b border-current/40 pb-1 text-xl"
             >
               Now Playing
@@ -471,7 +507,7 @@ export function Queue(props: QueueProps) {
             <QueueRow key={track.queueId} {...row} item={track} />
           </section>
           <section className="grid grid-cols-1 gap-2">
-            <h2 className="border-b border-current/40 pb-1 text-xl">Next Up</h2>
+            <h2 data-queue-snap className="border-b border-current/40 pb-1 text-xl">Next Up</h2>
             <Reorder.Group
               axis="y"
               values={upcoming}
@@ -492,7 +528,7 @@ export function Queue(props: QueueProps) {
           </section>
           {suggestions.length > 0 && (
             <section className="grid grid-cols-1 gap-2">
-              <h2 className="border-b border-current/40 pb-1 text-xl">
+              <h2 data-queue-snap className="border-b border-current/40 pb-1 text-xl">
                 Autoplay
               </h2>
               <Reorder.Group
