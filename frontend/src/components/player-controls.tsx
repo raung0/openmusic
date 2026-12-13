@@ -178,6 +178,9 @@ export function PlayerControls({
             <motion.button
               aria-label="Favorite"
               aria-pressed={favorite}
+              whileTap={reduced ? undefined : { scale: 0.8 }}
+              animate={{ scale: favorite && !reduced ? [1, 1.25, 1] : 1 }}
+              transition={{ duration: reduced ? 0 : 0.28, ease: "easeOut" }}
               onClick={() =>
                 setFavorites(
                   favorite
