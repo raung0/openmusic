@@ -35,7 +35,7 @@ function timestamp(seconds: number) {
     .join(":");
 }
 
-function waveformImage(count: number) {
+function waveformImage(count: number, scalable: boolean) {
   const bars = Array.from({ length: count }, (_, i) => {
     const x = i / count;
     const envelope = 0.62 + 0.22 * Math.sin(x * 21) + 0.12 * Math.cos(x * 75);
@@ -47,7 +47,7 @@ function waveformImage(count: number) {
         Math.min(1, x * 50, (1 - x) * 20);
     return `M${i * 5 + 2.5} ${(20 - height / 2).toFixed(2)}v${height.toFixed(2)}`;
   }).join("");
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${count * 5} 40" preserveAspectRatio="none"><path d="${bars}" stroke="white" stroke-width="3" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>`;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${count * 5} 40" preserveAspectRatio="none"><path d="${bars}" stroke="white" stroke-width="3" stroke-linecap="round" ${scalable ? "" : 'vector-effect="non-scaling-stroke"'}/></svg>`;
   return `data:image/svg+xml,${encodeURIComponent(svg)}`;
 }
 
@@ -58,16 +58,33 @@ export function Waveform({
   playing,
 }: Timeline & { playing: boolean }) {
   const waveform = useRef<HTMLDivElement>(null);
-  const active = useRef<HTMLImageElement>(null);
+  const active = useRef<HTMLDivElement>(null);
   const animation = useRef<Animation | null>(null);
   const [count, setCount] = useState(200);
-  const image = useMemo(() => waveformImage(count), [count]);
+  const [scalable, setScalable] = useState(false);
+  const image = useMemo(() => waveformImage(count, scalable), [count, scalable]);
   useEffect(() => {
+    const desktop = window.matchMedia("(width >= 48rem)");
+    const updateViewport = () => {
+      setScalable(desktop.matches);
+      if (desktop.matches) {
+        setCount(Math.max(2, Math.floor(window.innerWidth * 0.89 / 5)));
+      } else if (waveform.current) {
+        setCount(Math.max(2, Math.floor(waveform.current.clientWidth / 5)));
+      }
+    };
     const observer = new ResizeObserver(([entry]) => {
-      setCount(Math.max(2, Math.floor(entry.contentRect.width / 5)));
+      if (!desktop.matches) {
+        setCount(Math.max(2, Math.floor(entry.contentRect.width / 5)));
+      }
     });
+    updateViewport();
+    window.addEventListener("resize", updateViewport);
     if (waveform.current) observer.observe(waveform.current);
-    return () => observer.disconnect();
+    return () => {
+      window.removeEventListener("resize", updateViewport);
+      observer.disconnect();
+    };
   }, []);
 
   useLayoutEffect(() => {
@@ -89,21 +106,24 @@ export function Waveform({
   }, [playing, time, track.duration]);
 
   return (
-    <div ref={waveform} className="relative select-none">
-      <div className="relative h-(--wave-bars) invert dark:invert-0">
+    <div className="seek-timeline relative select-none">
+      <div ref={waveform} className="seek-track relative h-(--wave-bars) invert dark:invert-0">
         <img
           src={image}
           alt=""
           draggable={false}
-          className="size-full opacity-50"
+          className="seek-wave-image size-full opacity-50"
         />
-        <img
-          ref={active}
-          src={image}
-          alt=""
-          draggable={false}
-          className="absolute inset-0 size-full"
-        />
+        <div aria-hidden="true" className="seek-simple-line opacity-40" />
+        <div ref={active} className="absolute inset-0">
+          <img
+            src={image}
+            alt=""
+            draggable={false}
+            className="seek-wave-image size-full"
+          />
+          <div aria-hidden="true" className="seek-simple-line" />
+        </div>
       </div>
       <input
         type="range"
@@ -114,11 +134,15 @@ export function Waveform({
         aria-label="Seek"
         aria-valuetext={timestamp(time)}
         onChange={(event) => seek(event.target.valueAsNumber)}
-        className="absolute inset-0 size-full cursor-pointer opacity-0 outline-none"
+        className="seek-input absolute inset-0 size-full cursor-pointer opacity-0 outline-none"
       />
-      <div className="mt-1 flex justify-between text-base tabular-nums opacity-90">
-        <span>{timestamp(time)}</span>
-        <span>{timestamp(track.duration)}</span>
+      <div className="seek-times mt-1 flex justify-between text-base tabular-nums opacity-90">
+        <motion.span layout={scalable ? "position" : false}>
+          {timestamp(time)}
+        </motion.span>
+        <motion.span layout={scalable ? "position" : false}>
+          {timestamp(track.duration)}
+        </motion.span>
       </div>
     </div>
   );

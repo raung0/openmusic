@@ -487,16 +487,16 @@ export function PlayerControls({
             </AnimatePresence>
           </div>
           <motion.div
-            layout={position}
-            inert={!fullscreen}
-            style={{ opacity: fullscreenOpacity }}
+            layout={!mobile}
+            inert={mobile && !fullscreen}
+            style={{ opacity: mobile ? fullscreenOpacity : 1 }}
             className={`player-waveform ${fullscreen ? "" : "absolute inset-x-(--player-inset) bottom-0"}`}
           >
             <Waveform
               track={track}
               time={elapsed}
               seek={setTime}
-              playing={playing && fullscreen}
+              playing={playing && (!mobile || fullscreen)}
             />
           </motion.div>
           {transport()}
