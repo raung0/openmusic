@@ -180,9 +180,13 @@ export function PlayerControls({
           <motion.div
             layout={position}
             layoutDependency={layoutDependency}
-            className="flex w-fit max-w-full items-center gap-1.5"
+            className="flex w-fit min-w-0 max-w-full items-center gap-1.5"
           >
-            <motion.span key={track.id} {...trackFade} className="truncate">
+            <motion.span
+              key={track.id}
+              {...trackFade}
+              className="block min-w-0 flex-1 truncate"
+            >
               {track.title}
             </motion.span>
             <motion.button
@@ -208,7 +212,7 @@ export function PlayerControls({
           <motion.p
             layout={position}
             layoutDependency={layoutDependency}
-            className="w-fit max-w-full truncate opacity-75"
+            className="w-fit min-w-0 max-w-full truncate opacity-75"
           >
             <motion.span key={track.id} {...trackFade}>
               {track.artist}
