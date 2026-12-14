@@ -30,6 +30,22 @@ export function Waveform({
   const animation = useRef<Animation | null>(null);
   const [count, setCount] = useState(200);
   const [scalable, setScalable] = useState(false);
+  const [seekPointer, setSeekPointer] = useState<number | null>(null);
+  useEffect(() => {
+    if (seekPointer === null) return;
+    const reset = () => setSeekPointer(null);
+    const finish = (event: PointerEvent) => {
+      if (event.pointerId === seekPointer) reset();
+    };
+    window.addEventListener("pointerup", finish, true);
+    window.addEventListener("pointercancel", finish, true);
+    window.addEventListener("blur", reset);
+    return () => {
+      window.removeEventListener("pointerup", finish, true);
+      window.removeEventListener("pointercancel", finish, true);
+      window.removeEventListener("blur", reset);
+    };
+  }, [seekPointer]);
   const image = useMemo(
     () => waveformImage(count, scalable),
     [count, scalable],
@@ -107,6 +123,11 @@ export function Waveform({
         value={time}
         aria-label="Seek"
         aria-valuetext={timestamp(time)}
+        data-seeking={seekPointer !== null || undefined}
+        onPointerDown={(event) => {
+          if (!event.isPrimary || event.button !== 0) return;
+          setSeekPointer(event.pointerId);
+        }}
         onChange={(event) => seek(event.target.valueAsNumber)}
         className="seek-input absolute inset-0 size-full cursor-pointer opacity-0 outline-none"
       />

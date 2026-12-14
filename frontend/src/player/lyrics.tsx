@@ -107,7 +107,7 @@ export function Lyrics({ track, time, seek }: Timeline) {
   return (
     <div
       ref={container}
-      className="relative h-full w-full overflow-y-auto overscroll-contain mask-[linear-gradient(transparent,black_18%,black_82%,transparent)] motion-safe:scroll-smooth before:block before:h-1/2 after:block after:h-1/2 [scrollbar-width:none]"
+      className="relative h-full w-full overflow-y-auto overscroll-contain mask-[linear-gradient(transparent,black_18%,black_82%,transparent)] select-none motion-safe:scroll-smooth before:block before:h-1/2 after:block after:h-1/2 [scrollbar-width:none]"
     >
       {lines.map(({ start, text }, index) =>
         !text && active !== index ? null : (
