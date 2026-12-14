@@ -418,10 +418,11 @@ export function PlayerControls({
           role={fullscreen ? "dialog" : "region"}
           aria-modal={fullscreen || undefined}
           aria-label="Now playing"
-          className={`player absolute inset-x-0 bottom-0 z-30 transition-colors duration-500 motion-reduce:transition-none ${fullscreen
+          className={`player absolute inset-x-0 bottom-0 z-30 transition-colors duration-500 motion-reduce:transition-none ${
+            fullscreen
               ? "flex h-dvh flex-col px-(--player-inset) text-neutral-950 md:pb-(--tools-space) dark:text-white"
               : "flex h-(--bar-height) touch-pan-x items-center gap-3 px-3 text-neutral-950 md:grid md:grid-cols-[1fr_auto_1fr] dark:text-white"
-            }`}
+          }`}
           onClick={(event) => {
             if (!mobile || fullscreen) return;
             if (
@@ -442,8 +443,9 @@ export function PlayerControls({
           }}
         >
           <div
-            className={`player-backdrop pointer-events-none absolute inset-x-0 bottom-0 -z-10 overflow-hidden bg-neutral-800 transition-[height] duration-500 ease-[cubic-bezier(0.32,0,0.16,1)] motion-reduce:transition-none ${fullscreen ? "md:h-dvh" : "md:h-(--bar-height)"
-              }`}
+            className={`player-backdrop pointer-events-none absolute inset-x-0 bottom-0 -z-10 overflow-hidden bg-neutral-800 transition-[height] duration-500 ease-[cubic-bezier(0.32,0,0.16,1)] motion-reduce:transition-none ${
+              fullscreen ? "md:h-dvh" : "md:h-(--bar-height)"
+            }`}
           >
             <motion.div
               key={track.id}

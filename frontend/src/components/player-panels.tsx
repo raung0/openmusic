@@ -41,9 +41,9 @@ function waveformImage(count: number, scalable: boolean) {
     const height =
       2 +
       34 *
-      envelope *
-      (0.76 + 0.24 * Math.sin(i ** 2)) *
-      Math.min(1, x * 50, (1 - x) * 20);
+        envelope *
+        (0.76 + 0.24 * Math.sin(i ** 2)) *
+        Math.min(1, x * 50, (1 - x) * 20);
     return `M${i * 5 + 2.5} ${(20 - height / 2).toFixed(2)}v${height.toFixed(2)}`;
   }).join("");
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${count * 5} 40" preserveAspectRatio="none"><path d="${bars}" stroke="white" stroke-width="3" stroke-linecap="round" ${scalable ? "" : 'vector-effect="non-scaling-stroke"'}/></svg>`;
@@ -341,7 +341,7 @@ function QueueRow({
     {
       label: "View endless mix",
       icon: InfinityIcon,
-      run: () => { },
+      run: () => {},
     },
     {
       label: "Move to end",
@@ -358,7 +358,7 @@ function QueueRow({
     {
       label: "Show track page",
       icon: Music2,
-      run: () => { },
+      run: () => {},
     },
   ];
 

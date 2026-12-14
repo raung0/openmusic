@@ -126,7 +126,7 @@ function SpeakerRow({
         else drag(info.point.x, info.point.y, true);
       }}
       whileDrag={{ scale: 1.025, boxShadow: "0 8px 26px #0003" }}
-      className={`relative flex items-center gap-1 rounded-xl ${dragging ? "pointer-events-none z-20 bg-neutral-800" : ""}`}
+      className={`relative flex items-center gap-1 rounded-xl ${dragging ? "pointer-events-none z-20 bg-neutral-100 dark:bg-neutral-800" : ""}`}
     >
       <button
         aria-label={`Group ${name}`}
@@ -286,7 +286,7 @@ function SpeakerList({
                 delay: reduced ? 0 : index * 0.035,
                 layout: { duration: reduced ? 0 : 0.28 },
               }}
-              className={`relative isolate grid cursor-pointer gap-3 rounded-xl bg-neutral-800 px-2 py-3 text-white ring-inset sm:px-3 ${group.includes(active) ? "z-10" : ""} ${
+              className={`relative isolate grid cursor-pointer gap-3 rounded-xl bg-neutral-100 px-2 py-3 text-neutral-950 ring-inset sm:px-3 dark:bg-neutral-800 dark:text-white ${group.includes(active) ? "z-10" : ""} ${
                 target === group[0] ? "ring-2 ring-current" : ""
               }`}
             >
@@ -299,9 +299,14 @@ function SpeakerList({
                   alt=""
                   className="size-full scale-125 object-cover blur-xl"
                 />
-                <div className="absolute inset-0 bg-black/60" />
+                <div className="absolute inset-0 bg-white/85 dark:bg-black/60" />
               </div>
               <div className="flex min-w-0 items-center gap-2 pl-1">
+                <img
+                  src={playback.track.cover}
+                  alt=""
+                  className="size-10 shrink-0 rounded-md object-cover"
+                />
                 <div className="min-w-0 flex-1">
                   <div className="truncate text-sm">{playback.track.title}</div>
                   <div className="truncate text-xs opacity-80">
@@ -311,7 +316,7 @@ function SpeakerList({
                 <button
                   aria-label={`${playback.playing ? "Pause" : "Play"} ${label}`}
                   onClick={() => controlOutput(group[0], "toggle")}
-                  className="flex size-10 shrink-0 items-center justify-center rounded-full hover:bg-white/20"
+                  className="flex size-10 shrink-0 items-center justify-center rounded-full hover:bg-current/10 dark:hover:bg-white/20"
                 >
                   {playback.playing ? <Pause size={22} /> : <Play size={22} />}
                 </button>
@@ -319,7 +324,7 @@ function SpeakerList({
                   aria-label={`Next track on ${label}`}
                   disabled={!playback.canSkip}
                   onClick={() => controlOutput(group[0], "next")}
-                  className="flex size-10 shrink-0 items-center justify-center rounded-full enabled:hover:bg-white/20 disabled:opacity-40"
+                  className="flex size-10 shrink-0 items-center justify-center rounded-full enabled:hover:bg-current/10 disabled:opacity-40 dark:enabled:hover:bg-white/20"
                 >
                   <SkipForward size={22} />
                 </button>
