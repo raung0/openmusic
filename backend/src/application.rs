@@ -3,6 +3,7 @@ use std::path::PathBuf;
 use anyhow::{Context, Result, bail};
 use axum::{
     Router,
+    extract::DefaultBodyLimit,
     routing::{get, post},
 };
 use serde::Deserialize;
@@ -11,6 +12,7 @@ use crate::{
     auth::{self, AuthState},
     database::Database,
     plugin::PluginRegistry,
+    profile_picture,
 };
 
 #[derive(Deserialize)]
@@ -105,6 +107,12 @@ impl Application {
             .route("/health", get(Self::health_check))
             .route("/register", post(auth::register))
             .route("/login", post(auth::login))
+            .route(
+                "/users/{id}/profile-picture",
+                get(profile_picture::get)
+                    .put(profile_picture::upload)
+                    .layer(DefaultBodyLimit::max(10 * 1024 * 1024)),
+            )
             .with_state(state);
 
         let app = Router::new().nest("/api/v1", api);

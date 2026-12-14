@@ -7,6 +7,7 @@ mod application;
 mod auth;
 mod database;
 mod plugin;
+mod profile_picture;
 mod traits;
 mod types;
 

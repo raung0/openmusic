@@ -6,7 +6,38 @@ pub struct Migrator;
 #[async_trait::async_trait]
 impl MigratorTrait for Migrator {
     fn migrations() -> Vec<Box<dyn MigrationTrait>> {
-        vec![Box::new(CreatePluginSettings), Box::new(CreateUsers)]
+        vec![
+            Box::new(CreatePluginSettings),
+            Box::new(CreateUsers),
+            Box::new(AddProfilePicture),
+        ]
+    }
+}
+
+struct AddProfilePicture;
+
+impl MigrationName for AddProfilePicture {
+    fn name(&self) -> &str {
+        "migration_add_profile_picture"
+    }
+}
+
+#[async_trait::async_trait]
+impl MigrationTrait for AddProfilePicture {
+    async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
+        manager
+            .get_connection()
+            .execute_unprepared("ALTER TABLE users ADD COLUMN profile_picture BLOB")
+            .await?;
+        Ok(())
+    }
+
+    async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
+        manager
+            .get_connection()
+            .execute_unprepared("ALTER TABLE users DROP COLUMN profile_picture")
+            .await?;
+        Ok(())
     }
 }
 

@@ -9,7 +9,7 @@ anyhow = "1"
 getset = "0.1"
 serde = { version = "1", features = ["derive"] }
 toml = "1"
-axum = "0.8.9"
+axum = { version = "0.8.9", features = ["multipart"] }
 dirs = "7.0.0"
 tracing = "0.1"
 tracing-subscriber = { version = "0.3.0", features = ["env-filter"] }
@@ -17,3 +17,4 @@ sea-orm = { version = "1.1", features = ["sqlx-sqlite", "runtime-tokio-rustls"] 
 sea-orm-migration = { version = "1.1", features = ["sqlx-sqlite", "runtime-tokio-rustls"] }
 argon2 = { version = "0.5", features = ["std"] }
 jsonwebtoken = { version = "10", default-features = false, features = ["rust_crypto"] }
+image = { version = "0.25", default-features = false, features = ["jpeg", "png", "webp"] }
