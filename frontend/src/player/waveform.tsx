@@ -31,11 +31,22 @@ export function Waveform({
   const [count, setCount] = useState(200);
   const [scalable, setScalable] = useState(false);
   const [seekPointer, setSeekPointer] = useState<number | null>(null);
+  const seekPointerRef = useRef<number | null>(null);
+  const [previewTime, setPreviewTime] = useState<number | null>(null);
+  const previewRef = useRef<number | null>(null);
   useEffect(() => {
     if (seekPointer === null) return;
-    const reset = () => setSeekPointer(null);
+    const reset = () => {
+      previewRef.current = null;
+      seekPointerRef.current = null;
+      setPreviewTime(null);
+      setSeekPointer(null);
+    };
     const finish = (event: PointerEvent) => {
-      if (event.pointerId === seekPointer) reset();
+      if (event.pointerId !== seekPointer) return;
+      if (event.type === "pointerup" && previewRef.current !== null)
+        seek(previewRef.current);
+      reset();
     };
     window.addEventListener("pointerup", finish, true);
     window.addEventListener("pointercancel", finish, true);
@@ -45,7 +56,8 @@ export function Waveform({
       window.removeEventListener("pointercancel", finish, true);
       window.removeEventListener("blur", reset);
     };
-  }, [seekPointer]);
+  }, [seekPointer, seek]);
+  const displayTime = previewTime ?? time;
   const image = useMemo(
     () => waveformImage(count, scalable),
     [count, scalable],
@@ -87,10 +99,11 @@ export function Waveform({
   useLayoutEffect(() => {
     const fill = animation.current;
     if (!fill) return;
-    fill.currentTime = time * 1000;
-    if (playing && time < track.duration) fill.play();
+    fill.currentTime = displayTime * 1000;
+    if (previewTime === null && playing && displayTime < track.duration)
+      fill.play();
     else fill.pause();
-  }, [playing, time, track.duration]);
+  }, [playing, displayTime, previewTime, track.duration]);
 
   return (
     <div className="seek-timeline relative select-none">
@@ -120,15 +133,23 @@ export function Waveform({
         min={0}
         max={track.duration}
         step="any"
-        value={time}
+        value={displayTime}
         aria-label="Seek"
-        aria-valuetext={timestamp(time)}
+        aria-valuetext={timestamp(displayTime)}
         data-seeking={seekPointer !== null || undefined}
         onPointerDown={(event) => {
           if (!event.isPrimary || event.button !== 0) return;
+          seekPointerRef.current = event.pointerId;
           setSeekPointer(event.pointerId);
         }}
-        onChange={(event) => seek(event.target.valueAsNumber)}
+        onChange={(event) => {
+          const value = event.target.valueAsNumber;
+          if (seekPointerRef.current === null) seek(value);
+          else {
+            previewRef.current = value;
+            setPreviewTime(value);
+          }
+        }}
         className="seek-input absolute inset-0 size-full cursor-pointer opacity-0 outline-none"
       />
       <div className="seek-times mt-1 flex justify-between text-base tabular-nums opacity-90">
@@ -136,7 +157,7 @@ export function Waveform({
           layout={scalable ? "position" : false}
           layoutDependency={layoutDependency}
         >
-          {timestamp(time)}
+          {timestamp(displayTime)}
         </motion.span>
         <motion.span
           layout={scalable ? "position" : false}

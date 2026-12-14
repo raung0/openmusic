@@ -43,12 +43,18 @@ function QueueRow({
   items,
   next,
   animateRows,
+  animateReorder,
+  onReorderStart,
+  onReorderEnd,
 }: Pick<QueueProps, "track" | "order" | "play" | "editQueue"> & {
   item: Track;
   animateRows: boolean;
+  animateReorder: boolean;
   items?: Track[];
   next?: Track;
   reorder?: QueueProps["reorder"];
+  onReorderStart?: () => void;
+  onReorderEnd?: () => void;
 }) {
   const controls = useDragControls();
   const [menuOpen, setMenuOpen] = useState(false);
@@ -193,14 +199,80 @@ function QueueRow({
       dragListener={false}
       dragControls={controls}
       dragMomentum={false}
+      onDragStart={onReorderStart}
+      onDragEnd={onReorderEnd}
       initial={false}
       transition={{
-        layout: { duration: animateRows ? 0.25 : 0, ease: "easeOut" },
+        layout: { duration: animateReorder ? 0.25 : 0, ease: "easeOut" },
       }}
       className="relative rounded-lg"
     >
       {row}
     </Reorder.Item>
+  );
+}
+
+function ReorderQueue({
+  items,
+  reorder,
+  row,
+}: {
+  items: Track[];
+  reorder: QueueProps["reorder"];
+  row: Omit<Parameters<typeof QueueRow>[0], "item">;
+}) {
+  const [draft, setDraft] = useState<Track[] | null>(null);
+  const draftRef = useRef<Track[] | null>(null);
+  const latest = useRef({ items, reorder });
+  useLayoutEffect(() => {
+    latest.current = { items, reorder };
+  });
+
+  function startReorder() {
+    draftRef.current = latest.current.items;
+    setDraft(latest.current.items);
+  }
+
+  function previewReorder(next: Track[]) {
+    if (!draftRef.current) return;
+    draftRef.current = next;
+    setDraft(next);
+  }
+
+  function finishReorder() {
+    const current = draftRef.current;
+    if (!current) return;
+    draftRef.current = null;
+    setDraft(null);
+    const available = latest.current.items;
+    const next = [
+      ...current.filter((item) => available.includes(item)),
+      ...available.filter((item) => !current.includes(item)),
+    ];
+    if (!next.every((item, index) => item === available[index]))
+      latest.current.reorder(next);
+  }
+
+  const displayed = draft ?? items;
+  return (
+    <Reorder.Group
+      axis="y"
+      values={displayed}
+      onReorder={previewReorder}
+      className="grid grid-cols-1 gap-2"
+    >
+      {displayed.map((item) => (
+        <QueueRow
+          key={item.queueId}
+          {...row}
+          item={item}
+          items={displayed}
+          reorder={reorder}
+          onReorderStart={startReorder}
+          onReorderEnd={finishReorder}
+        />
+      ))}
+    </Reorder.Group>
   );
 }
 
@@ -230,6 +302,7 @@ export function Queue(props: QueueProps) {
     editQueue,
     next: upcoming[0],
     animateRows: ready && !reduced,
+    animateReorder: !reduced,
   };
   useLayoutEffect(() => {
     if (!list.current || !heading.current) return;
@@ -379,22 +452,7 @@ export function Queue(props: QueueProps) {
                   Clear
                 </button>
               </h2>
-              <Reorder.Group
-                axis="y"
-                values={upcoming}
-                onReorder={reorder}
-                className="grid grid-cols-1 gap-2"
-              >
-                {upcoming.map((item) => (
-                  <QueueRow
-                    key={item.queueId}
-                    {...row}
-                    item={item}
-                    items={upcoming}
-                    reorder={reorder}
-                  />
-                ))}
-              </Reorder.Group>
+              <ReorderQueue items={upcoming} reorder={reorder} row={row} />
             </section>
           )}
           {suggestions.length > 0 && (
@@ -411,22 +469,11 @@ export function Queue(props: QueueProps) {
                   Clear
                 </button>
               </h2>
-              <Reorder.Group
-                axis="y"
-                values={suggestions}
-                onReorder={reorderSuggestions}
-                className="grid grid-cols-1 gap-2"
-              >
-                {suggestions.map((item) => (
-                  <QueueRow
-                    key={item.queueId}
-                    {...row}
-                    item={item}
-                    items={suggestions}
-                    reorder={reorderSuggestions}
-                  />
-                ))}
-              </Reorder.Group>
+              <ReorderQueue
+                items={suggestions}
+                reorder={reorderSuggestions}
+                row={row}
+              />
             </section>
           )}
         </div>
