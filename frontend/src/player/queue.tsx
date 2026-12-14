@@ -49,6 +49,10 @@ function QueueRow({
   reorder?: QueueProps["reorder"];
 }) {
   const controls = useDragControls();
+  const [menuOpen, setMenuOpen] = useState(false);
+  const longPress = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const touchStart = useRef<{ x: number; y: number } | null>(null);
+  const suppressClick = useRef(false);
   const current = item === track;
   const actions = [
     { label: "Play now", icon: Play, run: () => play(item) },
@@ -90,11 +94,52 @@ function QueueRow({
       transition={{
         layout: { duration: animateRows ? 0.32 : 0, ease: "easeOut" },
       }}
+      onContextMenu={(event) => {
+        event.preventDefault();
+        setMenuOpen(true);
+      }}
+      onPointerDown={(event) => {
+        if (event.pointerType !== "touch") return;
+        touchStart.current = { x: event.clientX, y: event.clientY };
+        longPress.current = setTimeout(() => {
+          suppressClick.current = true;
+          setMenuOpen(true);
+          touchStart.current = null;
+        }, 500);
+      }}
+      onPointerMove={(event) => {
+        if (!touchStart.current) return;
+        if (
+          Math.abs(event.clientX - touchStart.current.x) > 10 ||
+          Math.abs(event.clientY - touchStart.current.y) > 10
+        ) {
+          if (longPress.current) clearTimeout(longPress.current);
+          longPress.current = null;
+          touchStart.current = null;
+        }
+      }}
+      onPointerUp={() => {
+        if (longPress.current) clearTimeout(longPress.current);
+        longPress.current = null;
+        touchStart.current = null;
+      }}
+      onPointerCancel={() => {
+        if (longPress.current) clearTimeout(longPress.current);
+        longPress.current = null;
+        touchStart.current = null;
+      }}
       className="flex items-center rounded-lg transition-colors duration-200 hover:bg-current/10 motion-reduce:transition-none"
     >
       <button
-        onClick={() => play(item)}
-        className="flex min-w-0 flex-1 items-center gap-2 text-left"
+        onClick={(event) => {
+          if (suppressClick.current) {
+            suppressClick.current = false;
+            event.preventDefault();
+            return;
+          }
+          play(item);
+        }}
+        className="flex min-w-0 flex-1 touch-pan-y items-center gap-2 text-left"
       >
         <img
           src={item.cover}
@@ -129,7 +174,12 @@ function QueueRow({
       >
         <GripVertical size={19} />
       </button>
-      <ContextMenu label={`Options for ${item.title}`} actions={actions} />
+      <ContextMenu
+        label={`Options for ${item.title}`}
+        actions={actions}
+        open={menuOpen}
+        onOpenChange={setMenuOpen}
+      />
     </motion.div>
   );
 
@@ -248,7 +298,7 @@ export function Queue(props: QueueProps) {
         ref={list}
         data-queue
         layoutScroll
-        className="relative h-full w-full overflow-y-auto overscroll-contain [container-type:size] [overflow-anchor:none] @md:pl-6"
+        className="relative h-full w-full touch-pan-y overflow-y-auto overscroll-contain [container-type:size] [overflow-anchor:none] @md:pl-6"
       >
         {history.length > 0 && (
           <section className="grid grid-cols-1 gap-2 pb-5">

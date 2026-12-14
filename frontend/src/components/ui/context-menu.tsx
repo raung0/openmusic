@@ -12,13 +12,17 @@ export function ContextMenu({
   label,
   actions,
   children,
+  open,
+  onOpenChange,
 }: {
   label: string;
   actions: readonly ContextAction[];
   children?: React.ReactNode;
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
 }) {
   return (
-    <Menu.Root>
+    <Menu.Root open={open} onOpenChange={onOpenChange}>
       <Menu.Trigger
         aria-label={label}
         className="flex size-10 shrink-0 items-center justify-center rounded-full hover:bg-current/10 data-popup-open:bg-current/15"
