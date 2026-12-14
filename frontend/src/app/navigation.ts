@@ -1,5 +1,5 @@
 import { Home, Library, Search, Settings as SettingsIcon } from "lucide-react";
-import { Settings } from "./settings";
+import { Settings } from "@/settings/settings";
 
 export const navigation = {
   home: { kind: "tab", title: "Home", path: "/", icon: Home },

@@ -2,6 +2,9 @@ import { BrowserRouter, Route, Routes, useLocation } from "react-router";
 import Layout from "./app/layout";
 import { navigation, pages } from "./app/navigation";
 import { DedicatedPage } from "./app/dedicated-page";
+import { useSession } from "./auth/session";
+import { SessionProvider } from "./auth/session-provider";
+import { Welcome } from "./auth/welcome";
 
 function Page({ title }: { title: string }) {
   return <h1 className="text-3xl font-semibold">{title}</h1>;
@@ -27,6 +30,14 @@ function AppRoutes() {
           }
         />
       ))}
+      <Route
+        path="/settings/:section"
+        element={
+          <DedicatedPage title="Settings">
+            <navigation.settings.content />
+          </DedicatedPage>
+        }
+      />
       <Route path="*" element={<Page title={navigation.home.title} />} />
     </Routes>
   );
@@ -37,9 +48,16 @@ function AppRoutes() {
 function App() {
   return (
     <BrowserRouter>
-      <AppRoutes />
+      <SessionProvider>
+        <AuthenticatedApp />
+      </SessionProvider>
     </BrowserRouter>
   );
+}
+
+function AuthenticatedApp() {
+  const { session } = useSession();
+  return session ? <AppRoutes /> : <Welcome />;
 }
 
 export default App;
