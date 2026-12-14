@@ -201,7 +201,7 @@ export function PlayerControls({
     ease: [0.32, 0, 0.16, 1] as const,
   };
   const favorite = favorites.includes(track.id);
-  const marquee = mobile && fullscreen && !reduced;
+  const marquee = (!mobile || fullscreen) && !reduced;
   const trackFade = {
     initial: { opacity: reduced ? 1 : 0 },
     animate: { opacity: 1 },
