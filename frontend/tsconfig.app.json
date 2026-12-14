@@ -23,9 +23,6 @@
     "noFallthroughCasesInSwitch": true,
 
     "paths": {
-      "@/components/*": ["./components/*"],
-      "@/hooks/*": ["./hooks/*"],
-      "@/lib/*": ["./lib/*"],
       "@/*": ["./src/*"]
     }
   },

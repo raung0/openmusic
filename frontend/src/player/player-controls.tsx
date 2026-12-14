@@ -7,15 +7,7 @@ import {
   ListMusic,
   Maximize2,
   Mic2,
-  Pause,
-  Play,
-  Repeat,
-  Shuffle,
   Spline,
-  SkipBack,
-  SkipForward,
-  StepBack,
-  StepForward,
   X,
 } from "lucide-react";
 import {
@@ -31,16 +23,18 @@ import {
 import { usePlayerDrag } from "./use-player-drag";
 import "./player.css";
 import { useMediaQuery } from "usehooks-ts";
-import { Lyrics, Queue, Waveform } from "./player-panels";
+import { Lyrics } from "./lyrics";
+import { Queue } from "./queue";
+import { Waveform } from "./waveform";
 import { AudioControls } from "./audio-controls";
 import { usePlayback } from "./use-playback";
 import { useOutputs } from "./use-outputs";
 
-const iconButton =
-  "flex size-10 shrink-0 items-center justify-center rounded-full transition-colors hover:bg-current/10 disabled:opacity-40 [&>svg]:size-[22px]";
+import { iconButton } from "./button-styles";
+import { ModeButton } from "./mode-button";
+import { Transport } from "./transport";
 const toggleButton = `${iconButton} aria-pressed:bg-neutral-900 aria-pressed:text-white dark:aria-pressed:bg-white dark:aria-pressed:text-neutral-800`;
-const modeButton =
-  "flex min-h-9 items-center justify-center gap-1.5 rounded-full bg-white/40 text-xs transition-colors hover:bg-black/10 dark:bg-black/20 dark:hover:bg-white/15 aria-pressed:bg-black aria-pressed:text-white aria-pressed:mix-blend-multiply aria-pressed:hover:bg-black dark:aria-pressed:bg-white dark:aria-pressed:text-black dark:aria-pressed:mix-blend-screen dark:aria-pressed:hover:bg-white max-md:size-10 md:px-3";
+
 type Panel = "lyrics" | "queue" | null;
 
 export function PlayerControls({
@@ -57,11 +51,16 @@ export function PlayerControls({
   const panelProgress = useMotionValue(0);
   const [popover, setPopover] = useState<"volume" | "output" | null>(null);
   const outputs = useOutputs();
+
+  const playback = usePlayback(
+    outputs.groups.map((group) => group[0]),
+    outputs.devices[0],
+  );
+
   const {
     order,
     track,
-    index,
-    nextTrack,
+
     suggestions,
     editQueue,
     reorder,
@@ -70,27 +69,20 @@ export function PlayerControls({
     controlOutput,
     regroup,
     play,
-    time,
+
     position: elapsed,
     setTime,
     playing,
-    setPlaying,
-    shuffled,
-    shuffle,
+
     autoplay,
     setAutoplay,
     crossfade,
     setCrossfade,
-    repeat,
-    setRepeat,
-  } = usePlayback(
-    outputs.groups.map((group) => group[0]),
-    outputs.devices[0],
-  );
+  } = playback;
   const [favorites, setFavorites] = useState<number[]>([]);
   const opener = useRef<HTMLButtonElement>(null);
   const mobile = useMediaQuery("(width < 48rem)");
-  const compact = useMediaQuery("(width < 64rem)");
+
   const reduced = useReducedMotion();
   const transition = {
     duration: reduced ? 0 : 0.5,
@@ -224,97 +216,6 @@ export function PlayerControls({
     );
   }
 
-  function transport() {
-    function reveal(hide: boolean) {
-      const hidden = hide && !fullscreen;
-      return {
-        inert: hidden,
-        style: mobile ? { opacity: progress } : undefined,
-        animate: mobile
-          ? undefined
-          : { opacity: hidden ? 0 : 1, scale: hidden ? 0.6 : 1 },
-        className: `${iconButton} ${hidden && !mobile ? "absolute" : ""} aria-pressed:bg-current/20`,
-      };
-    }
-    const extra = reveal(compact);
-    const PlayIcon = playing ? Pause : Play;
-    return (
-      <div
-        className={`player-transport relative flex items-center justify-center md:gap-1 ${fullscreen ? "md:mt-3" : "ml-auto md:ml-0"}`}
-        aria-label="Playback controls"
-      >
-        <motion.button
-          layout={position}
-          layoutDependency={layoutDependency}
-          aria-label="Shuffle"
-          aria-pressed={shuffled}
-          onClick={shuffle}
-          {...extra}
-        >
-          <Shuffle />
-        </motion.button>
-        <motion.button
-          layout={position}
-          layoutDependency={layoutDependency}
-          aria-label="Rewind"
-          onClick={() => setTime(Math.max(0, time - 10))}
-          {...extra}
-        >
-          <StepBack />
-        </motion.button>
-        <motion.button
-          layout={position}
-          layoutDependency={layoutDependency}
-          aria-label="Previous track"
-          onClick={() => play(order[index - 1] ?? track)}
-          {...reveal(mobile)}
-        >
-          <SkipBack />
-        </motion.button>
-        <motion.button
-          layout={position}
-          layoutDependency={layoutDependency}
-          aria-label={playing ? "Pause" : "Play"}
-          onClick={() =>
-            time >= track.duration ? play(track) : setPlaying(!playing)
-          }
-          className="player-play mx-1 flex size-13 shrink-0 items-center justify-center rounded-full bg-neutral-900 text-white transition-colors duration-500 hover:opacity-90 md:mx-3 dark:bg-white dark:text-neutral-800"
-        >
-          <PlayIcon size={25} fill="currentColor" />
-        </motion.button>
-        <motion.button
-          layout={position}
-          layoutDependency={layoutDependency}
-          aria-label="Next track"
-          disabled={!nextTrack}
-          onClick={() => nextTrack && play(nextTrack)}
-          className={iconButton}
-        >
-          <SkipForward />
-        </motion.button>
-        <motion.button
-          layout={position}
-          layoutDependency={layoutDependency}
-          aria-label="Fast forward"
-          onClick={() => setTime(Math.min(track.duration, time + 10))}
-          {...extra}
-        >
-          <StepForward />
-        </motion.button>
-        <motion.button
-          layout={position}
-          layoutDependency={layoutDependency}
-          aria-label="Repeat track"
-          aria-pressed={repeat}
-          onClick={() => setRepeat(!repeat)}
-          {...extra}
-        >
-          <Repeat />
-        </motion.button>
-      </div>
-    );
-  }
-
   function tools() {
     const hidden = mobile && !fullscreen;
     return (
@@ -418,6 +319,15 @@ export function PlayerControls({
           role={fullscreen ? "dialog" : "region"}
           aria-modal={fullscreen || undefined}
           aria-label="Now playing"
+          onContextMenu={(event) => {
+            if (
+              event.target instanceof Element &&
+              event.target.closest(
+                ".player-transport button, .player-tools button, .player-modes button, .player-close",
+              )
+            )
+              event.preventDefault();
+          }}
           className={`player absolute inset-x-0 bottom-0 z-30 transition-colors duration-500 motion-reduce:transition-none ${
             fullscreen
               ? "flex h-dvh flex-col px-(--player-inset) text-neutral-950 md:pb-(--tools-space) dark:text-white"
@@ -473,24 +383,18 @@ export function PlayerControls({
             style={{ opacity: fullscreenOpacity }}
             className="player-modes absolute top-2 right-3 z-10 flex h-10 items-center gap-2"
           >
-            <button
-              className={modeButton}
-              title="Autoplay"
-              aria-pressed={autoplay}
-              onClick={() => setAutoplay(!autoplay)}
-            >
-              <Disc3 size={18} />
-              <span className="max-md:sr-only">Autoplay</span>
-            </button>
-            <button
-              className={modeButton}
-              title="Crossfade"
-              aria-pressed={crossfade}
-              onClick={() => setCrossfade(!crossfade)}
-            >
-              <Spline size={18} />
-              <span className="max-md:sr-only">Crossfade</span>
-            </button>
+            <ModeButton
+              label="Autoplay"
+              icon={Disc3}
+              active={autoplay}
+              onChange={setAutoplay}
+            />
+            <ModeButton
+              label="Crossfade"
+              icon={Spline}
+              active={crossfade}
+              onChange={setCrossfade}
+            />
           </motion.div>
           <div
             className={`player-content ${fullscreen ? "flex min-h-0 flex-1 items-center justify-center pt-10 md:pt-0" : "min-w-0"}`}
@@ -526,7 +430,13 @@ export function PlayerControls({
               layoutDependency={layoutDependency}
             />
           </motion.div>
-          {transport()}
+          <Transport
+            playback={playback}
+            fullscreen={fullscreen}
+            mobile={mobile}
+            progress={progress}
+            layoutDependency={layoutDependency}
+          />
           {tools()}
         </motion.div>
       </div>
