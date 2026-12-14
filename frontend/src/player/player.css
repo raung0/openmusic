@@ -61,6 +61,13 @@
   outline: none;
 }
 
+/* The expanded mobile artwork should not acquire a browser focus ring. */
+@media (width < 48rem) {
+  .player[aria-modal] .player-cover:focus {
+    outline: none;
+  }
+}
+
 .player-cover img,
 [data-queue] img {
   user-select: none;
@@ -211,6 +218,52 @@
   font-size: calc(0.875rem + 0.125rem * var(--expanded-art, var(--progress)));
 }
 
+.player-marquee,
+.player-marquee-text {
+  display: block;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.player-marquee {
+  max-width: 100%;
+}
+
+/* Only overflowing labels get a fade; one mask handles both edges. */
+.player-marquee[data-scrolling] {
+  mask-image: linear-gradient(
+    to right,
+    transparent,
+    black var(--player-marquee-fade),
+    black calc(100% - var(--player-marquee-fade)),
+    transparent
+  );
+  mask-size: calc(100% + var(--player-marquee-fade)) 100%;
+  mask-position: calc(-1 * var(--player-marquee-fade)) 0;
+  mask-repeat: no-repeat;
+}
+
+.player-marquee-text[data-scrolling] {
+  overflow: visible;
+  text-overflow: clip;
+  will-change: transform;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .player-marquee[data-scrolling] {
+    mask-image: none;
+  }
+
+  .player-marquee-text[data-scrolling] {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    transform: none !important;
+    will-change: auto;
+  }
+}
+
 @media (width < 48rem) {
   .player-dock {
     --bar-height: 4.5rem;
@@ -244,7 +297,7 @@
     --tools-space: calc(var(--safe) + var(--control) + 0.5rem);
     --wave-bottom: calc(var(--tools-space) + var(--play-size) + 0.5rem);
     --footer: calc(var(--wave-bottom) + var(--wave-height));
-    --art-size: max(0px, min(76vw, 46dvh, 100dvh - var(--footer) - 9rem));
+    --art-size: max(0px, min(92vw, 54dvh, 100dvh - var(--footer) - 9rem));
     --art-left: calc((100vw - var(--art-size)) / 2);
     --art-top: calc((100dvh - var(--footer) - var(--art-size) - 2.625rem) / 2);
     bottom: calc(-1 * var(--nav-height) * var(--progress));
@@ -329,6 +382,18 @@
 
   .player-details {
     align-items: flex-start;
+  }
+
+  .player-details > div span {
+    font-size: calc(1rem + 0.375rem * var(--expanded-art));
+  }
+
+  .player-details > p {
+    font-size: calc(0.875rem + 0.25rem * var(--expanded-art));
+  }
+
+  .player-details > p span {
+    font-size: inherit;
   }
 
   .player-details > div,

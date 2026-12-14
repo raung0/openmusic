@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import {
   ChevronDown,
@@ -37,6 +37,115 @@ import { Transport } from "./transport";
 const toggleButton = `${iconButton} aria-pressed:bg-neutral-900 aria-pressed:text-white dark:aria-pressed:bg-white dark:aria-pressed:text-neutral-800`;
 
 type Panel = "lyrics" | "queue" | null;
+
+// Keep the moving text inside its own clip; the heart and the rest of the
+// player layout never participate in the translation.
+function PlayerMarquee({ text, enabled }: { text: string; enabled: boolean }) {
+  const viewport = useRef<HTMLSpanElement>(null);
+  const label = useRef<HTMLSpanElement>(null);
+
+  useLayoutEffect(() => {
+    const clip = viewport.current;
+    const content = label.current;
+    if (!enabled || !clip || !content) return;
+
+    let animation: Animation | undefined;
+    let maskAnimation: Animation | undefined;
+    let lastWidth = -1;
+    let lastTextWidth = -1;
+    const measure = () => {
+      const width = clip.clientWidth;
+      const textWidth = content.scrollWidth;
+      if (width === lastWidth && textWidth === lastTextWidth) return;
+      lastWidth = width;
+      lastTextWidth = textWidth;
+      animation?.cancel();
+      maskAnimation?.cancel();
+      animation = undefined;
+      maskAnimation = undefined;
+      const distance = textWidth - width;
+      if (width === 0 || distance <= 1) {
+        delete content.dataset.scrolling;
+        delete clip.dataset.scrolling;
+        clip.style.removeProperty("--player-marquee-fade");
+        return;
+      }
+
+      content.dataset.scrolling = "";
+      clip.dataset.scrolling = "";
+      const fade = Math.min(16, width / 4, distance / 2);
+      clip.style.setProperty("--player-marquee-fade", `${fade}px`);
+      const startPause = 2000;
+      const endPause = 1000;
+      const travel = Math.max(400, (distance / 32) * 1000);
+      const duration = startPause + travel * 2 + endPause;
+      const end = `translateX(${-distance}px)`;
+      animation = content.animate(
+        [
+          { transform: "translateX(0)", offset: 0 },
+          { transform: "translateX(0)", offset: startPause / duration },
+          { transform: end, offset: (startPause + travel) / duration },
+          {
+            transform: end,
+            offset: (startPause + travel + endPause) / duration,
+          },
+          { transform: "translateX(0)", offset: 1 },
+        ],
+        { duration, iterations: Infinity, easing: "linear" },
+      );
+
+      // A single mask covers the clip, including the artist's translucent
+      // text. Extend it beyond the edge that has no hidden content.
+      const extended = `calc(100% + ${fade}px) 100%`;
+      const full = "100% 100%";
+      const startMask = { maskSize: extended, maskPosition: `${-fade}px 0px` };
+      const middleMask = { maskSize: full, maskPosition: "0px 0px" };
+      const endMask = { maskSize: extended, maskPosition: "0px 0px" };
+      const edgeTravel = (fade / distance) * travel;
+      const outwardEnd = startPause + travel;
+      const returnStart = outwardEnd + endPause;
+      maskAnimation = clip.animate(
+        [
+          { ...startMask, offset: 0 },
+          { ...startMask, offset: startPause / duration },
+          { ...middleMask, offset: (startPause + edgeTravel) / duration },
+          { ...middleMask, offset: (outwardEnd - edgeTravel) / duration },
+          { ...endMask, offset: outwardEnd / duration },
+          { ...endMask, offset: returnStart / duration },
+          { ...middleMask, offset: (returnStart + edgeTravel) / duration },
+          { ...middleMask, offset: (duration - edgeTravel) / duration },
+          { ...startMask, offset: 1 },
+        ],
+        { duration, iterations: Infinity, easing: "linear" },
+      );
+    };
+
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(clip);
+    observer.observe(content);
+    // A font swap can change the text's scroll width without changing the clip.
+    document.fonts.addEventListener("loadingdone", measure);
+    return () => {
+      observer.disconnect();
+      document.fonts.removeEventListener("loadingdone", measure);
+      animation?.cancel();
+      maskAnimation?.cancel();
+      delete content.dataset.scrolling;
+      delete clip.dataset.scrolling;
+      clip.style.removeProperty("--player-marquee-fade");
+    };
+  }, [text, enabled]);
+
+  if (!enabled) return text;
+  return (
+    <span ref={viewport} className="player-marquee">
+      <span ref={label} className="player-marquee-text">
+        {text}
+      </span>
+    </span>
+  );
+}
 
 export function PlayerControls({
   fullscreen,
@@ -92,6 +201,7 @@ export function PlayerControls({
     ease: [0.32, 0, 0.16, 1] as const,
   };
   const favorite = favorites.includes(track.id);
+  const marquee = mobile && fullscreen && !reduced;
   const trackFade = {
     initial: { opacity: reduced ? 1 : 0 },
     animate: { opacity: 1 },
@@ -104,6 +214,7 @@ export function PlayerControls({
   }
 
   const visiblePanel = fullscreen ? panel : mobile ? null : sidebar;
+  const mobilePanelOpen = mobile && fullscreen && panel !== null;
   function togglePanel(view: NonNullable<Panel>) {
     const next = visiblePanel === view ? null : view;
     setPopover(null);
@@ -154,8 +265,22 @@ export function PlayerControls({
           ref={opener}
           layout={!mobile}
           layoutDependency={layoutDependency}
-          onClick={fullscreen ? close : () => open()}
-          aria-label={fullscreen ? "Collapse player" : "Open fullscreen player"}
+          onClick={
+            mobilePanelOpen
+              ? () => open(null)
+              : fullscreen
+                ? close
+                : () => open()
+          }
+          aria-label={
+            mobilePanelOpen
+              ? panel === "queue"
+                ? "Close queue"
+                : "Close lyrics"
+              : fullscreen
+                ? "Collapse player"
+                : "Open fullscreen player"
+          }
           className="player-cover group/cover relative block aspect-square shrink-0 overflow-hidden"
         >
           <motion.img
@@ -175,6 +300,19 @@ export function PlayerControls({
         <motion.div
           layout={position}
           layoutDependency={layoutDependency}
+          onClick={
+            mobilePanelOpen
+              ? (event) => {
+                  // The favorite button still only toggles the favorite.
+                  if (
+                    event.target instanceof Element &&
+                    event.target.closest("button")
+                  )
+                    return;
+                  open(null);
+                }
+              : undefined
+          }
           className={`player-details flex min-w-0 flex-col ${fullscreen ? `w-full md:mt-4 md:px-1 ${panel ? "items-start" : "items-center"}` : "items-start"}`}
         >
           <motion.div
@@ -187,7 +325,7 @@ export function PlayerControls({
               {...trackFade}
               className="block min-w-0 flex-1 truncate"
             >
-              {track.title}
+              <PlayerMarquee text={track.title} enabled={marquee} />
             </motion.span>
             <motion.button
               aria-label="Favorite"
@@ -212,10 +350,14 @@ export function PlayerControls({
           <motion.p
             layout={position}
             layoutDependency={layoutDependency}
-            className="w-fit min-w-0 max-w-full truncate opacity-75"
+            className={`w-fit min-w-0 max-w-full opacity-75 ${marquee ? "" : "truncate"}`}
           >
-            <motion.span key={track.id} {...trackFade}>
-              {track.artist}
+            <motion.span
+              key={track.id}
+              {...trackFade}
+              className={marquee ? "block min-w-0 max-w-full" : undefined}
+            >
+              <PlayerMarquee text={track.artist} enabled={marquee} />
             </motion.span>
           </motion.p>
         </motion.div>
