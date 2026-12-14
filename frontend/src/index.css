@@ -38,6 +38,31 @@ body {
     transition-timing-function: ease-out;
   }
 
+  .animated-popup [role="menuitem"]:nth-child(2) {
+    transition-delay: 24ms;
+  }
+  .animated-popup [role="menuitem"]:nth-child(3) {
+    transition-delay: 48ms;
+  }
+  .animated-popup [role="menuitem"]:nth-child(4) {
+    transition-delay: 72ms;
+  }
+  .animated-popup [role="menuitem"]:nth-child(5) {
+    transition-delay: 96ms;
+  }
+  .animated-popup [role="menuitem"]:nth-child(6) {
+    transition-delay: 120ms;
+  }
+  .animated-popup [role="menuitem"]:nth-child(7) {
+    transition-delay: 144ms;
+  }
+  .animated-popup [role="menuitem"]:nth-child(8) {
+    transition-delay: 168ms;
+  }
+  .animated-popup [role="menuitem"]:nth-child(n + 9) {
+    transition-delay: 192ms;
+  }
+
   .animated-popup[data-starting-style] [role="menuitem"] {
     opacity: 0;
     transform: translateY(var(--menu-offset));

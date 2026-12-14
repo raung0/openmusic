@@ -62,7 +62,7 @@ function advance(session: Session, elapsed: number): Session {
       break;
     }
     if (index === order.length - 1) {
-      if (!autoplay)
+      if (!autoplay || session.suggestions.length === 0)
         return { ...session, index, position: duration, playing: false };
       const next = session.suggestions[0];
       order = [...order, next];
@@ -212,6 +212,30 @@ export function usePlayback(outputs: string[], active: string) {
     update({ order: next, original: original && next });
   }
 
+  function clearSection(section: "history" | "upcoming" | "suggestions") {
+    sync();
+    setSessions((previous) => {
+      const state = previous[active];
+      if (section === "suggestions")
+        return { ...previous, [active]: { ...state, suggestions: [] } };
+      const order =
+        section === "history"
+          ? state.order.slice(state.index)
+          : state.order.slice(0, state.index + 1);
+      const original =
+        state.original?.filter((item) => order.includes(item)) ?? null;
+      return {
+        ...previous,
+        [active]: {
+          ...state,
+          order,
+          original,
+          index: section === "history" ? 0 : state.index,
+        },
+      };
+    });
+  }
+
   function controlOutput(name: string, action: "toggle" | "next") {
     sync();
     setSessions((previous) => {
@@ -272,6 +296,7 @@ export function usePlayback(outputs: string[], active: string) {
     play,
     editQueue,
     reorder,
+    clearSection,
     regroup,
     reorderSuggestions: (suggestions: Track[]) => update({ suggestions }),
     shuffled: !!original,

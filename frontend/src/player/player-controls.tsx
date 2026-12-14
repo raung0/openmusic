@@ -25,6 +25,7 @@ import "./player.css";
 import { useMediaQuery } from "usehooks-ts";
 import { Lyrics } from "./lyrics";
 import { Queue } from "./queue";
+import { QueueMenu } from "./queue-menu";
 import { Waveform } from "./waveform";
 import { AudioControls } from "./audio-controls";
 import { usePlayback } from "./use-playback";
@@ -65,6 +66,7 @@ export function PlayerControls({
     editQueue,
     reorder,
     reorderSuggestions,
+    clearSection,
     outputPlayback,
     controlOutput,
     regroup,
@@ -265,6 +267,7 @@ export function PlayerControls({
         reorder={reorder}
         suggestions={autoplay ? suggestions : []}
         reorderSuggestions={reorderSuggestions}
+        clearSection={clearSection}
       />
     );
   }
@@ -395,6 +398,7 @@ export function PlayerControls({
               active={crossfade}
               onChange={setCrossfade}
             />
+            <QueueMenu groups={outputs.groups} />
           </motion.div>
           <div
             className={`player-content ${fullscreen ? "flex min-h-0 flex-1 items-center justify-center pt-10 md:pt-0" : "min-w-0"}`}

@@ -1,4 +1,5 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import { AlertDialog } from "@base-ui/react/alert-dialog";
 import { ContextMenu } from "@/components/ui/context-menu";
 import {
   ArrowDownToLine,
@@ -29,6 +30,7 @@ type QueueProps = {
   reorder: (items: Track[]) => void;
   suggestions: Track[];
   reorderSuggestions: (items: Track[]) => void;
+  clearSection: (section: "history" | "upcoming" | "suggestions") => void;
 };
 
 function QueueRow({
@@ -211,6 +213,7 @@ export function Queue(props: QueueProps) {
     suggestions,
     reorderSuggestions,
     editQueue,
+    clearSection,
   } = props;
   const id = useId();
   const reduced = useReducedMotion();
@@ -304,9 +307,36 @@ export function Queue(props: QueueProps) {
           <section className="grid grid-cols-1 gap-2 pb-5">
             <h2
               data-queue-snap
-              className="border-b border-current/40 pb-1 text-xl"
+              className="flex items-center justify-between border-b border-current/40 pb-1 text-xl"
             >
               History
+              <AlertDialog.Root>
+                <AlertDialog.Trigger className="rounded px-2 py-1 text-sm opacity-75 hover:bg-current/10 hover:opacity-100">
+                  Clear
+                </AlertDialog.Trigger>
+                <AlertDialog.Portal>
+                  <AlertDialog.Backdrop className="fixed inset-0 z-[60] bg-black/50" />
+                  <AlertDialog.Popup className="fixed top-1/2 left-1/2 z-[61] w-96 max-w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 rounded-xl bg-white p-5 text-neutral-950 shadow-xl dark:bg-neutral-900 dark:text-white">
+                    <AlertDialog.Title className="text-lg font-medium">
+                      Clear history?
+                    </AlertDialog.Title>
+                    <AlertDialog.Description className="mt-2 text-sm opacity-70">
+                      This removes all tracks from your playback history.
+                    </AlertDialog.Description>
+                    <div className="mt-5 flex justify-end gap-2">
+                      <AlertDialog.Close className="rounded-lg px-3 py-2 text-sm hover:bg-current/10">
+                        Cancel
+                      </AlertDialog.Close>
+                      <AlertDialog.Close
+                        onClick={() => clearSection("history")}
+                        className="rounded-lg bg-red-600 px-3 py-2 text-sm text-white hover:bg-red-700"
+                      >
+                        Clear history
+                      </AlertDialog.Close>
+                    </div>
+                  </AlertDialog.Popup>
+                </AlertDialog.Portal>
+              </AlertDialog.Root>
             </h2>
             {history.map((item) => (
               <QueueRow key={item.queueId} {...row} item={item} />
@@ -339,9 +369,15 @@ export function Queue(props: QueueProps) {
             <section className="grid grid-cols-1 gap-2">
               <h2
                 data-queue-snap
-                className="border-b border-current/40 pb-1 text-xl"
+                className="flex items-center justify-between border-b border-current/40 pb-1 text-xl"
               >
                 Next Up
+                <button
+                  onClick={() => clearSection("upcoming")}
+                  className="rounded px-2 py-1 text-sm opacity-75 hover:bg-current/10 hover:opacity-100"
+                >
+                  Clear
+                </button>
               </h2>
               <Reorder.Group
                 axis="y"
@@ -365,9 +401,15 @@ export function Queue(props: QueueProps) {
             <section className="grid grid-cols-1 gap-2">
               <h2
                 data-queue-snap
-                className="border-b border-current/40 pb-1 text-xl"
+                className="flex items-center justify-between border-b border-current/40 pb-1 text-xl"
               >
                 Autoplay
+                <button
+                  onClick={() => clearSection("suggestions")}
+                  className="rounded px-2 py-1 text-sm opacity-75 hover:bg-current/10 hover:opacity-100"
+                >
+                  Clear
+                </button>
               </h2>
               <Reorder.Group
                 axis="y"
