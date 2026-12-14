@@ -95,6 +95,7 @@ type SpeakerRowProps = {
   select: () => void;
   pick: () => void;
   drag: (x: number, y: number, drop: boolean) => void;
+  setGroupDragging: (dragging: boolean) => void;
 };
 
 function SpeakerRow({
@@ -106,6 +107,7 @@ function SpeakerRow({
   select,
   pick,
   drag,
+  setGroupDragging,
 }: SpeakerRowProps) {
   const controls = useDragControls();
   const [dragging, setDragging] = useState(false);
@@ -118,10 +120,14 @@ function SpeakerRow({
       dragListener={false}
       dragMomentum={false}
       dragSnapToOrigin
-      onDragStart={() => setDragging(true)}
+      onDragStart={() => {
+        setDragging(true);
+        setGroupDragging(true);
+      }}
       onDrag={(_, info) => drag(info.point.x, info.point.y, false)}
       onDragEnd={(event, info) => {
         setDragging(false);
+        setGroupDragging(false);
         if (event.type === "pointercancel") drag(-1, -1, true);
         else drag(info.point.x, info.point.y, true);
       }}
@@ -181,6 +187,7 @@ function SpeakerList({
   const [target, setTarget] = useState<string>();
   const [insertAt, setInsertAt] = useState<number>();
   const [separating, setSeparating] = useState<string>();
+  const [draggingGroup, setDraggingGroup] = useState<string>();
   const reduced = useReducedMotion();
 
   function move(name: string, destination: string[]) {
@@ -286,7 +293,7 @@ function SpeakerList({
                 delay: reduced ? 0 : index * 0.035,
                 layout: { duration: reduced ? 0 : 0.28 },
               }}
-              className={`relative isolate grid cursor-pointer gap-3 rounded-xl bg-neutral-100 px-2 py-3 text-neutral-950 ring-inset sm:px-3 dark:bg-neutral-800 dark:text-white ${group.includes(active) ? "z-10" : ""} ${
+              className={`relative isolate grid cursor-pointer gap-3 rounded-xl bg-neutral-100 px-2 py-3 text-neutral-950 ring-inset sm:px-3 dark:bg-neutral-800 dark:text-white ${draggingGroup === group[0] ? "z-20" : group.includes(active) ? "z-10" : ""} ${
                 target === group[0] ? "ring-2 ring-current" : ""
               }`}
             >
@@ -378,6 +385,9 @@ function SpeakerList({
                   select={() => setActive(name)}
                   pick={() => (picked ? move(picked, group) : setPicked(name))}
                   drag={(x, y, drop) => dragSpeaker(name, group, x, y, drop)}
+                  setGroupDragging={(dragging) =>
+                    setDraggingGroup(dragging ? group[0] : undefined)
+                  }
                 />
               ))}
             </motion.div>
