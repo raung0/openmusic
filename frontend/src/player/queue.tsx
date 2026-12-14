@@ -1,4 +1,4 @@
-import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import { useId, useLayoutEffect, useRef, useState } from "react";
 import { AlertDialog } from "@base-ui/react/alert-dialog";
 import { ContextMenu } from "@/components/ui/context-menu";
 import {
@@ -98,100 +98,105 @@ function QueueRow({
   ];
 
   const row = (
-    <motion.div
-      initial={false}
-      layoutId={`track-${item.queueId}`}
-      layout="position"
-      transition={{
-        layout: { duration: animateRows ? 0.32 : 0, ease: "easeOut" },
-      }}
-      onContextMenu={(event) => {
-        event.preventDefault();
-        setMenuOpen(true);
-      }}
-      onPointerDown={(event) => {
-        if (event.pointerType !== "touch") return;
-        touchStart.current = { x: event.clientX, y: event.clientY };
-        longPress.current = setTimeout(() => {
-          suppressClick.current = true;
-          setMenuOpen(true);
-          touchStart.current = null;
-        }, 500);
-      }}
-      onPointerMove={(event) => {
-        if (!touchStart.current) return;
-        if (
-          Math.abs(event.clientX - touchStart.current.x) > 10 ||
-          Math.abs(event.clientY - touchStart.current.y) > 10
-        ) {
-          if (longPress.current) clearTimeout(longPress.current);
-          longPress.current = null;
-          touchStart.current = null;
-        }
-      }}
-      onPointerUp={() => {
-        if (longPress.current) clearTimeout(longPress.current);
-        longPress.current = null;
-        touchStart.current = null;
-      }}
-      onPointerCancel={() => {
-        if (longPress.current) clearTimeout(longPress.current);
-        longPress.current = null;
-        touchStart.current = null;
-      }}
-      className="flex items-center rounded-lg transition-colors duration-200 hover:bg-current/10 motion-reduce:transition-none"
-    >
-      <button
-        onClick={(event) => {
-          if (suppressClick.current) {
-            suppressClick.current = false;
+    <div className="queue-row-clip">
+      <div className="queue-row-window">
+        <motion.div
+          data-queue-row
+          initial={false}
+          layoutId={`track-${item.queueId}`}
+          layout="position"
+          transition={{
+            layout: { duration: animateRows ? 0.32 : 0, ease: "easeOut" },
+          }}
+          onContextMenu={(event) => {
             event.preventDefault();
-            return;
-          }
-          play(item);
-        }}
-        className="flex min-w-0 flex-1 touch-pan-y items-center gap-2 text-left"
-      >
-        <img
-          src={item.cover}
-          alt=""
-          draggable={false}
-          className="size-[clamp(3rem,calc(1.5rem+6.25cqw),3.5rem)] shrink-0 rounded-lg"
-        />
-        <span className="truncate">
-          {item.title}
-          <span className="block truncate text-sm opacity-70">
-            {item.artist}
+            setMenuOpen(true);
+          }}
+          onPointerDown={(event) => {
+            if (event.pointerType !== "touch") return;
+            touchStart.current = { x: event.clientX, y: event.clientY };
+            longPress.current = setTimeout(() => {
+              suppressClick.current = true;
+              setMenuOpen(true);
+              touchStart.current = null;
+            }, 500);
+          }}
+          onPointerMove={(event) => {
+            if (!touchStart.current) return;
+            if (
+              Math.abs(event.clientX - touchStart.current.x) > 10 ||
+              Math.abs(event.clientY - touchStart.current.y) > 10
+            ) {
+              if (longPress.current) clearTimeout(longPress.current);
+              longPress.current = null;
+              touchStart.current = null;
+            }
+          }}
+          onPointerUp={() => {
+            if (longPress.current) clearTimeout(longPress.current);
+            longPress.current = null;
+            touchStart.current = null;
+          }}
+          onPointerCancel={() => {
+            if (longPress.current) clearTimeout(longPress.current);
+            longPress.current = null;
+            touchStart.current = null;
+          }}
+          className="flex items-center rounded-lg transition-colors duration-200 hover:bg-current/10 motion-reduce:transition-none"
+        >
+          <button
+            onClick={(event) => {
+              if (suppressClick.current) {
+                suppressClick.current = false;
+                event.preventDefault();
+                return;
+              }
+              play(item);
+            }}
+            className="flex min-w-0 flex-1 touch-pan-y items-center gap-2 text-left"
+          >
+            <img
+              src={item.cover}
+              alt=""
+              draggable={false}
+              className="size-[clamp(3rem,calc(1.5rem+6.25cqw),3.5rem)] shrink-0 rounded-lg"
+            />
+            <span className="truncate">
+              {item.title}
+              <span className="block truncate text-sm opacity-70">
+                {item.artist}
+              </span>
+            </span>
+          </button>
+          <span className="ml-2 text-sm tabular-nums opacity-75">
+            {timestamp(item.duration)}
           </span>
-        </span>
-      </button>
-      <span className="ml-2 text-sm tabular-nums opacity-75">
-        {timestamp(item.duration)}
-      </span>
-      <button
-        aria-label={`Reorder ${item.title}`}
-        disabled={!items || (!canDrag && items.length < 2)}
-        className="flex size-10 touch-none items-center justify-center rounded-full enabled:cursor-grab enabled:hover:bg-current/10 enabled:active:cursor-grabbing disabled:opacity-30"
-        onPointerDown={(event) => controls.start(event)}
-        onKeyDown={(event) => {
-          if (event.key !== "ArrowUp" && event.key !== "ArrowDown") return;
-          event.preventDefault();
-          if (!items || !reorder) return;
-          const index = items.indexOf(item);
-          const target = index + (event.key === "ArrowUp" ? -1 : 1);
-          if (!items[target]) return;
-          reorder(items.toSpliced(index, 1).toSpliced(target, 0, item));
-        }}
-      >
-        <GripVertical size={19} />
-      </button>
-      <ContextMenu
-        label={`Options for ${item.title}`}
-        actions={actions}
-        open={menuOpen}
-        onOpenChange={setMenuOpen}
-      />
-    </motion.div>
+          <button
+            aria-label={`Reorder ${item.title}`}
+            disabled={!items || (!canDrag && items.length < 2)}
+            className="flex size-10 touch-none items-center justify-center rounded-full enabled:cursor-grab enabled:hover:bg-current/10 enabled:active:cursor-grabbing disabled:opacity-30"
+            onPointerDown={(event) => controls.start(event)}
+            onKeyDown={(event) => {
+              if (event.key !== "ArrowUp" && event.key !== "ArrowDown") return;
+              event.preventDefault();
+              if (!items || !reorder) return;
+              const index = items.indexOf(item);
+              const target = index + (event.key === "ArrowUp" ? -1 : 1);
+              if (!items[target]) return;
+              reorder(items.toSpliced(index, 1).toSpliced(target, 0, item));
+            }}
+          >
+            <GripVertical size={19} />
+          </button>
+          <ContextMenu
+            label={`Options for ${item.title}`}
+            actions={actions}
+            open={menuOpen}
+            onOpenChange={setMenuOpen}
+          />
+        </motion.div>
+      </div>
+    </div>
   );
 
   return !items ? (
@@ -300,20 +305,19 @@ function ReorderQueue({
   const displayedSuggestions = displayed.slice(split + 1) as Track[];
   return (
     <>
-      <h2
-        data-queue-snap
-        className="flex items-center justify-between border-b border-current/40 pb-1 text-xl"
-      >
-        Next Up
-        {upcoming.length > 0 && (
-          <button
-            onClick={() => clearSection("upcoming")}
-            className="rounded px-2 py-1 text-sm opacity-75 hover:bg-current/10 hover:opacity-100"
-          >
-            Clear
-          </button>
-        )}
-      </h2>
+      <div className="queue-anchor">
+        <h2 className="queue-heading flex items-center justify-between border-b border-current/40 pb-1 text-xl">
+          Next Up
+          {upcoming.length > 0 && (
+            <button
+              onClick={() => clearSection("upcoming")}
+              className="rounded px-2 py-1 text-sm opacity-75 hover:bg-current/10 hover:opacity-100"
+            >
+              Clear
+            </button>
+          )}
+        </h2>
+      </div>
       <Reorder.Group
         axis="y"
         values={displayed}
@@ -333,12 +337,9 @@ function ReorderQueue({
                   ease: "easeOut",
                 },
               }}
-              className={suggestions.length ? "pt-2" : "hidden"}
+              className={suggestions.length ? "queue-anchor" : "hidden"}
             >
-              <h2
-                data-queue-snap
-                className="flex items-center justify-between border-b border-current/40 pb-1 text-xl"
-              >
+              <h2 className="queue-heading flex items-center justify-between border-b border-current/40 pb-1 text-xl">
                 Autoplay
                 <button
                   onClick={() => clearSection("suggestions")}
@@ -356,8 +357,7 @@ function ReorderQueue({
               items={index < split ? displayedUpcoming : displayedSuggestions}
               reorder={index < split ? reorder : reorderSuggestions}
               canDrag={
-                index > split ||
-                (dragged.current === item && !startsInUpcoming.current)
+                index > split || (draft !== null && suggestions.includes(item))
               }
               onReorderStart={() => startReorder(item)}
               onReorderEnd={finishReorder}
@@ -384,8 +384,10 @@ export function Queue(props: QueueProps) {
   const id = useId();
   const reduced = useReducedMotion();
   const list = useRef<HTMLDivElement>(null);
-  const heading = useRef<HTMLHeadingElement>(null);
-  const [ready] = useState(false);
+  const content = useRef<HTMLDivElement>(null);
+  const spacer = useRef<HTMLDivElement>(null);
+  const heading = useRef<HTMLDivElement>(null);
+  const [ready, setReady] = useState(false);
   const index = order.indexOf(track);
   const history = order.slice(0, index);
   const upcoming = order.slice(index + 1);
@@ -399,69 +401,39 @@ export function Queue(props: QueueProps) {
     animateReorder: !reduced,
   };
   useLayoutEffect(() => {
+    const container = list.current,
+      body = content.current,
+      end = spacer.current;
+    if (!container || !body || !end) return;
+    const anchors = Array.from(
+      body.querySelectorAll<HTMLElement>(".queue-anchor"),
+    );
+    const last = anchors.at(-1);
+    if (!last) return;
+    const resize = () => {
+      const offsets = anchors.map((anchor) => anchor.offsetTop);
+      const bottom = body.offsetHeight;
+      anchors.forEach((anchor, i) => {
+        const height = (offsets[i + 1] ?? bottom) - offsets[i];
+        anchor.style.setProperty("--queue-section-height", `${height}px`);
+      });
+      const remaining = bottom - last.offsetTop;
+      end.style.height = Math.max(0, container.clientHeight - remaining) + "px";
+    };
+    resize();
+    const observer = new ResizeObserver(resize);
+    observer.observe(container);
+    observer.observe(body);
+    return () => observer.disconnect();
+  }, [history.length, upcoming.length, suggestions.length]);
+  useLayoutEffect(() => {
     if (!list.current || !heading.current) return;
     list.current.scrollTo({
       top: heading.current.offsetTop,
       behavior: ready && !reduced ? "smooth" : "instant",
     });
+    setReady(true);
   }, [track.queueId, reduced, ready]);
-
-  useEffect(() => {
-    const container = list.current;
-    if (!container) return;
-
-    const scroller = container;
-    const snapDistance = 40;
-    let timer: ReturnType<typeof setTimeout>;
-    let userScrolling = false;
-    function markUserScroll() {
-      userScrolling = true;
-    }
-
-    function snapHeader() {
-      if (!userScrolling) return;
-      userScrolling = false;
-      const current = scroller.scrollTop;
-      let target = current;
-      let distance = snapDistance;
-      for (const header of scroller.querySelectorAll<HTMLElement>(
-        "[data-queue-snap]",
-      )) {
-        const offset = header.offsetTop - current;
-        if (Math.abs(offset) <= distance) {
-          distance = Math.abs(offset);
-          target = header.offsetTop;
-        }
-      }
-      if (Math.abs(target - current) > 1)
-        scroller.scrollTo({
-          top: target,
-          behavior: reduced ? "instant" : "smooth",
-        });
-    }
-
-    function scheduleSnap() {
-      if (!userScrolling) return;
-      clearTimeout(timer);
-      timer = setTimeout(snapHeader, 150);
-    }
-    const inputEvents = [
-      "wheel",
-      "touchmove",
-      "pointerdown",
-      "keydown",
-    ] as const;
-    for (const event of inputEvents)
-      container.addEventListener(event, markUserScroll, { passive: true });
-    container.addEventListener("scroll", scheduleSnap, { passive: true });
-    return () => {
-      clearTimeout(timer);
-      for (const event of inputEvents)
-        container.removeEventListener(event, markUserScroll);
-      container.removeEventListener("scroll", scheduleSnap);
-    };
-  }, [reduced]);
-
   return (
     <LayoutGroup id={id}>
       <motion.div
@@ -470,82 +442,71 @@ export function Queue(props: QueueProps) {
         layoutScroll
         className="relative h-full w-full touch-pan-y overflow-y-auto overscroll-contain [container-type:size] [overflow-anchor:none] @md:pl-6"
       >
-        {history.length > 0 && (
-          <section className="grid grid-cols-1 gap-2 pb-5">
-            <h2
-              data-queue-snap
-              className="flex items-center justify-between border-b border-current/40 pb-1 text-xl"
-            >
-              History
-              <AlertDialog.Root>
-                <AlertDialog.Trigger className="rounded px-2 py-1 text-sm opacity-75 hover:bg-current/10 hover:opacity-100">
-                  Clear
-                </AlertDialog.Trigger>
-                <AlertDialog.Portal>
-                  <AlertDialog.Backdrop className="fixed inset-0 z-[60] bg-black/50" />
-                  <AlertDialog.Popup className="fixed top-1/2 left-1/2 z-[61] w-96 max-w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 rounded-xl bg-white p-5 text-neutral-950 shadow-xl dark:bg-neutral-900 dark:text-white">
-                    <AlertDialog.Title className="text-lg font-medium">
-                      Clear history?
-                    </AlertDialog.Title>
-                    <AlertDialog.Description className="mt-2 text-sm opacity-70">
-                      This removes all tracks from your playback history.
-                    </AlertDialog.Description>
-                    <div className="mt-5 flex justify-end gap-2">
-                      <AlertDialog.Close className="rounded-lg px-3 py-2 text-sm hover:bg-current/10">
-                        Cancel
-                      </AlertDialog.Close>
-                      <AlertDialog.Close
-                        onClick={() => clearSection("history")}
-                        className="rounded-lg bg-red-600 px-3 py-2 text-sm text-white hover:bg-red-700"
-                      >
-                        Clear history
-                      </AlertDialog.Close>
-                    </div>
-                  </AlertDialog.Popup>
-                </AlertDialog.Portal>
-              </AlertDialog.Root>
-            </h2>
-            {history.map((item) => (
-              <QueueRow key={item.queueId} {...row} item={item} />
-            ))}
-          </section>
-        )}
-        <div className="grid grid-cols-1 content-start gap-2 [&>section:last-child]:min-h-[100cqh] [&>section:last-child]:content-start">
-          <section className="grid grid-cols-1 gap-2">
-            <h2
-              ref={heading}
-              data-queue-snap
-              className="flex items-center justify-between border-b border-current/40 pb-1 text-xl"
-            >
-              Now Playing
-              {history.length > 0 && (
-                <button
-                  className="flex items-center gap-1 text-sm opacity-75 hover:opacity-100"
-                  onClick={() =>
-                    list.current?.scrollTo({
-                      top: 0,
-                      behavior: reduced ? "instant" : "smooth",
-                    })
-                  }
-                ></button>
-              )}
-            </h2>
-            <QueueRow key={track.queueId} {...row} item={track} />
-          </section>
-          {(upcoming.length > 0 || suggestions.length > 0) && (
-            <section className="grid grid-cols-1 gap-2">
-              <ReorderQueue
-                upcoming={upcoming}
-                suggestions={suggestions}
-                reorder={reorder}
-                reorderSuggestions={reorderSuggestions}
-                reorderQueue={reorderQueue}
-                clearSection={clearSection}
-                row={row}
-              />
+        <div ref={content}>
+          {history.length > 0 && (
+            <section className="grid grid-cols-1 gap-2 pb-5">
+              <div className="queue-anchor">
+                <h2 className="queue-heading flex items-center justify-between border-b border-current/40 pb-1 text-xl">
+                  History
+                  <AlertDialog.Root>
+                    <AlertDialog.Trigger className="rounded px-2 py-1 text-sm opacity-75 hover:bg-current/10 hover:opacity-100">
+                      Clear
+                    </AlertDialog.Trigger>
+                    <AlertDialog.Portal>
+                      <AlertDialog.Backdrop className="fixed inset-0 z-[60] bg-black/50" />
+                      <AlertDialog.Popup className="fixed top-1/2 left-1/2 z-[61] w-96 max-w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 rounded-xl bg-white p-5 text-neutral-950 shadow-xl dark:bg-neutral-900 dark:text-white">
+                        <AlertDialog.Title className="text-lg font-medium">
+                          Clear history?
+                        </AlertDialog.Title>
+                        <AlertDialog.Description className="mt-2 text-sm opacity-70">
+                          This removes all tracks from your playback history.
+                        </AlertDialog.Description>
+                        <div className="mt-5 flex justify-end gap-2">
+                          <AlertDialog.Close className="rounded-lg px-3 py-2 text-sm hover:bg-current/10">
+                            Cancel
+                          </AlertDialog.Close>
+                          <AlertDialog.Close
+                            onClick={() => clearSection("history")}
+                            className="rounded-lg bg-red-600 px-3 py-2 text-sm text-white hover:bg-red-700"
+                          >
+                            Clear history
+                          </AlertDialog.Close>
+                        </div>
+                      </AlertDialog.Popup>
+                    </AlertDialog.Portal>
+                  </AlertDialog.Root>
+                </h2>
+              </div>
+              {history.map((item) => (
+                <QueueRow key={item.queueId} {...row} item={item} />
+              ))}
             </section>
           )}
+          <div className="grid grid-cols-1 content-start gap-2">
+            <section className="grid grid-cols-1 gap-2">
+              <div ref={heading} className="queue-anchor">
+                <h2 className="queue-heading flex items-center justify-between border-b border-current/40 pb-1 text-xl">
+                  Now Playing
+                </h2>
+              </div>
+              <QueueRow key={track.queueId} {...row} item={track} />
+            </section>
+            {(upcoming.length > 0 || suggestions.length > 0) && (
+              <section className="grid grid-cols-1 gap-2">
+                <ReorderQueue
+                  upcoming={upcoming}
+                  suggestions={suggestions}
+                  reorder={reorder}
+                  reorderSuggestions={reorderSuggestions}
+                  reorderQueue={reorderQueue}
+                  clearSection={clearSection}
+                  row={row}
+                />
+              </section>
+            )}
+          </div>
         </div>
+        <div ref={spacer} aria-hidden="true" />
       </motion.div>
     </LayoutGroup>
   );

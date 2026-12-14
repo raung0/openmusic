@@ -68,6 +68,77 @@
   -webkit-user-drag: none;
 }
 
+[data-queue] {
+  scroll-snap-type: y proximity;
+  mask-image: linear-gradient(black calc(100% - 1.5rem), transparent);
+}
+.queue-anchor {
+  height: var(--queue-section-height, 2.5rem);
+  margin-bottom: calc(2.5rem - var(--queue-section-height, 2.5rem));
+  pointer-events: none;
+  scroll-snap-align: start;
+  z-index: 2;
+}
+.queue-heading {
+  position: sticky;
+  top: 0;
+  pointer-events: auto;
+  height: 2.5rem;
+}
+
+@keyframes queue-heading-exit {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes queue-row-exit {
+  to {
+    translate: 0 -4rem;
+  }
+}
+
+@supports (animation-timeline: view()) and (animation-range: exit) {
+  .queue-anchor {
+    view-timeline: --queue-section block;
+  }
+
+  .queue-heading {
+    animation: queue-heading-exit auto linear forwards;
+    animation-timeline: --queue-section;
+    animation-range: exit calc(100% - 2.5rem) exit 100%;
+  }
+
+  .queue-row-clip {
+    margin-bottom: -4rem;
+    view-timeline: --row block;
+  }
+
+  .queue-row-clip::after {
+    content: "";
+    display: block;
+    height: 4rem;
+    pointer-events: none;
+  }
+
+  .queue-row-window {
+    position: sticky;
+    top: 2.5rem;
+    overflow: clip;
+    pointer-events: none;
+  }
+
+  [data-queue-row] {
+    pointer-events: auto;
+    animation: queue-row-exit auto linear forwards;
+    animation-timeline: --row;
+    animation-range: exit -2.5rem exit 1.5rem;
+  }
+}
+[data-queue-row] button {
+  scroll-margin-top: 2.5rem;
+}
+
 @media (width >= 48rem) {
   .player {
     --thumb: calc(var(--bar-height) - 1rem);
