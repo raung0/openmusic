@@ -212,6 +212,49 @@ export function usePlayback(outputs: string[], active: string) {
     update({ order: next, original: original && next });
   }
 
+  function reorderQueue(upcoming: Track[], suggestions: Track[]) {
+    sync();
+    setSessions((previous) => {
+      const state = previous[active];
+      const available = state.order.slice(state.index + 1);
+      const moved = upcoming.filter((item) => state.suggestions.includes(item));
+      const next = [
+        ...upcoming.filter(
+          (item) => available.includes(item) || moved.includes(item),
+        ),
+        ...available.filter((item) => !upcoming.includes(item)),
+      ];
+      const remaining = [
+        ...suggestions.filter(
+          (item) => state.suggestions.includes(item) && !moved.includes(item),
+        ),
+        ...state.suggestions.filter(
+          (item) => !suggestions.includes(item) && !moved.includes(item),
+        ),
+      ];
+      const replenished =
+        moved.length && !remaining.length
+          ? suggestionsFrom(state.cursor)
+          : remaining;
+      const order = [...state.order.slice(0, state.index + 1), ...next];
+      const upcomingChanged =
+        next.length !== available.length ||
+        next.some((item, index) => item !== available[index]);
+      return {
+        ...previous,
+        [active]: {
+          ...state,
+          order,
+          original:
+            state.original && (upcomingChanged ? order : state.original),
+          suggestions: replenished,
+          cursor:
+            state.cursor + (replenished !== remaining ? replenished.length : 0),
+        },
+      };
+    });
+  }
+
   function clearSection(section: "history" | "upcoming" | "suggestions") {
     sync();
     setSessions((previous) => {
@@ -296,6 +339,7 @@ export function usePlayback(outputs: string[], active: string) {
     play,
     editQueue,
     reorder,
+    reorderQueue,
     clearSection,
     regroup,
     reorderSuggestions: (suggestions: Track[]) => update({ suggestions }),

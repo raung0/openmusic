@@ -28,6 +28,7 @@ type QueueProps = {
   play: (track: Track) => void;
   editQueue: (track: Track, action: "next" | "end" | "remove") => void;
   reorder: (items: Track[]) => void;
+  reorderQueue: (upcoming: Track[], suggestions: Track[]) => void;
   suggestions: Track[];
   reorderSuggestions: (items: Track[]) => void;
   clearSection: (section: "history" | "upcoming" | "suggestions") => void;
@@ -46,6 +47,7 @@ function QueueRow({
   animateReorder,
   onReorderStart,
   onReorderEnd,
+  canDrag,
 }: Pick<QueueProps, "track" | "order" | "play" | "editQueue"> & {
   item: Track;
   animateRows: boolean;
@@ -55,6 +57,7 @@ function QueueRow({
   reorder?: QueueProps["reorder"];
   onReorderStart?: () => void;
   onReorderEnd?: () => void;
+  canDrag?: boolean;
 }) {
   const controls = useDragControls();
   const [menuOpen, setMenuOpen] = useState(false);
@@ -167,7 +170,7 @@ function QueueRow({
       </span>
       <button
         aria-label={`Reorder ${item.title}`}
-        disabled={!items || items.length < 2}
+        disabled={!items || (!canDrag && items.length < 2)}
         className="flex size-10 touch-none items-center justify-center rounded-full enabled:cursor-grab enabled:hover:bg-current/10 enabled:active:cursor-grabbing disabled:opacity-30"
         onPointerDown={(event) => controls.start(event)}
         onKeyDown={(event) => {
@@ -212,29 +215,55 @@ function QueueRow({
   );
 }
 
+const boundary = "autoplay-boundary" as const;
+type QueueEntry = Track | typeof boundary;
+
 function ReorderQueue({
-  items,
+  upcoming,
+  suggestions,
   reorder,
+  reorderSuggestions,
+  reorderQueue,
+  clearSection,
   row,
 }: {
-  items: Track[];
+  upcoming: Track[];
+  suggestions: Track[];
   reorder: QueueProps["reorder"];
+  reorderSuggestions: QueueProps["reorderSuggestions"];
+  reorderQueue: QueueProps["reorderQueue"];
+  clearSection: QueueProps["clearSection"];
   row: Omit<Parameters<typeof QueueRow>[0], "item">;
 }) {
-  const [draft, setDraft] = useState<Track[] | null>(null);
-  const draftRef = useRef<Track[] | null>(null);
-  const latest = useRef({ items, reorder });
+  const [draft, setDraft] = useState<QueueEntry[] | null>(null);
+  const draftRef = useRef<QueueEntry[] | null>(null);
+  const dragged = useRef<Track | null>(null);
+  const startsInUpcoming = useRef(false);
+  const latest = useRef({ upcoming, suggestions, reorderQueue });
   useLayoutEffect(() => {
-    latest.current = { items, reorder };
+    latest.current = { upcoming, suggestions, reorderQueue };
   });
 
-  function startReorder() {
-    draftRef.current = latest.current.items;
-    setDraft(latest.current.items);
+  function startReorder(item: Track) {
+    dragged.current = item;
+    startsInUpcoming.current = latest.current.upcoming.includes(item);
+    draftRef.current = [
+      ...latest.current.upcoming,
+      boundary,
+      ...latest.current.suggestions,
+    ];
+    setDraft(draftRef.current);
   }
 
-  function previewReorder(next: Track[]) {
-    if (!draftRef.current) return;
+  function previewReorder(next: QueueEntry[]) {
+    if (!draftRef.current || !dragged.current) return;
+    if (
+      startsInUpcoming.current &&
+      next.indexOf(dragged.current) > next.indexOf(boundary)
+    ) {
+      setDraft([...draftRef.current]);
+      return;
+    }
     draftRef.current = next;
     setDraft(next);
   }
@@ -243,36 +272,100 @@ function ReorderQueue({
     const current = draftRef.current;
     if (!current) return;
     draftRef.current = null;
+    dragged.current = null;
     setDraft(null);
-    const available = latest.current.items;
-    const next = [
-      ...current.filter((item) => available.includes(item)),
-      ...available.filter((item) => !current.includes(item)),
-    ];
-    if (!next.every((item, index) => item === available[index]))
-      latest.current.reorder(next);
+    const split = current.indexOf(boundary);
+    const nextUpcoming = current.slice(0, split) as Track[];
+    const nextSuggestions = current.slice(split + 1) as Track[];
+    if (
+      nextUpcoming.some(
+        (item, index) => item !== latest.current.upcoming[index],
+      ) ||
+      nextUpcoming.length !== latest.current.upcoming.length ||
+      nextSuggestions.some(
+        (item, index) => item !== latest.current.suggestions[index],
+      ) ||
+      nextSuggestions.length !== latest.current.suggestions.length
+    )
+      latest.current.reorderQueue(nextUpcoming, nextSuggestions);
   }
 
-  const displayed = draft ?? items;
+  const displayed: QueueEntry[] = draft ?? [
+    ...upcoming,
+    boundary,
+    ...suggestions,
+  ];
+  const split = displayed.indexOf(boundary);
+  const displayedUpcoming = displayed.slice(0, split) as Track[];
+  const displayedSuggestions = displayed.slice(split + 1) as Track[];
   return (
-    <Reorder.Group
-      axis="y"
-      values={displayed}
-      onReorder={previewReorder}
-      className="grid grid-cols-1 gap-2"
-    >
-      {displayed.map((item) => (
-        <QueueRow
-          key={item.queueId}
-          {...row}
-          item={item}
-          items={displayed}
-          reorder={reorder}
-          onReorderStart={startReorder}
-          onReorderEnd={finishReorder}
-        />
-      ))}
-    </Reorder.Group>
+    <>
+      <h2
+        data-queue-snap
+        className="flex items-center justify-between border-b border-current/40 pb-1 text-xl"
+      >
+        Next Up
+        {upcoming.length > 0 && (
+          <button
+            onClick={() => clearSection("upcoming")}
+            className="rounded px-2 py-1 text-sm opacity-75 hover:bg-current/10 hover:opacity-100"
+          >
+            Clear
+          </button>
+        )}
+      </h2>
+      <Reorder.Group
+        axis="y"
+        values={displayed}
+        onReorder={previewReorder}
+        className="grid grid-cols-1 gap-2"
+      >
+        {displayed.map((item, index) =>
+          item === boundary ? (
+            <Reorder.Item
+              key={boundary}
+              value={boundary}
+              drag={false}
+              initial={false}
+              transition={{
+                layout: {
+                  duration: row.animateReorder ? 0.25 : 0,
+                  ease: "easeOut",
+                },
+              }}
+              className={suggestions.length ? "pt-2" : "hidden"}
+            >
+              <h2
+                data-queue-snap
+                className="flex items-center justify-between border-b border-current/40 pb-1 text-xl"
+              >
+                Autoplay
+                <button
+                  onClick={() => clearSection("suggestions")}
+                  className="rounded px-2 py-1 text-sm opacity-75 hover:bg-current/10 hover:opacity-100"
+                >
+                  Clear
+                </button>
+              </h2>
+            </Reorder.Item>
+          ) : (
+            <QueueRow
+              key={item.queueId}
+              {...row}
+              item={item}
+              items={index < split ? displayedUpcoming : displayedSuggestions}
+              reorder={index < split ? reorder : reorderSuggestions}
+              canDrag={
+                index > split ||
+                (dragged.current === item && !startsInUpcoming.current)
+              }
+              onReorderStart={() => startReorder(item)}
+              onReorderEnd={finishReorder}
+            />
+          ),
+        )}
+      </Reorder.Group>
+    </>
   );
 }
 
@@ -282,6 +375,7 @@ export function Queue(props: QueueProps) {
     order,
     play,
     reorder,
+    reorderQueue,
     suggestions,
     reorderSuggestions,
     editQueue,
@@ -438,40 +532,15 @@ export function Queue(props: QueueProps) {
             </h2>
             <QueueRow key={track.queueId} {...row} item={track} />
           </section>
-          {upcoming.length > 0 && (
+          {(upcoming.length > 0 || suggestions.length > 0) && (
             <section className="grid grid-cols-1 gap-2">
-              <h2
-                data-queue-snap
-                className="flex items-center justify-between border-b border-current/40 pb-1 text-xl"
-              >
-                Next Up
-                <button
-                  onClick={() => clearSection("upcoming")}
-                  className="rounded px-2 py-1 text-sm opacity-75 hover:bg-current/10 hover:opacity-100"
-                >
-                  Clear
-                </button>
-              </h2>
-              <ReorderQueue items={upcoming} reorder={reorder} row={row} />
-            </section>
-          )}
-          {suggestions.length > 0 && (
-            <section className="grid grid-cols-1 gap-2">
-              <h2
-                data-queue-snap
-                className="flex items-center justify-between border-b border-current/40 pb-1 text-xl"
-              >
-                Autoplay
-                <button
-                  onClick={() => clearSection("suggestions")}
-                  className="rounded px-2 py-1 text-sm opacity-75 hover:bg-current/10 hover:opacity-100"
-                >
-                  Clear
-                </button>
-              </h2>
               <ReorderQueue
-                items={suggestions}
-                reorder={reorderSuggestions}
+                upcoming={upcoming}
+                suggestions={suggestions}
+                reorder={reorder}
+                reorderSuggestions={reorderSuggestions}
+                reorderQueue={reorderQueue}
+                clearSection={clearSection}
                 row={row}
               />
             </section>

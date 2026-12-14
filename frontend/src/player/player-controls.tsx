@@ -65,6 +65,7 @@ export function PlayerControls({
     suggestions,
     editQueue,
     reorder,
+    reorderQueue,
     reorderSuggestions,
     clearSection,
     outputPlayback,
@@ -265,6 +266,7 @@ export function PlayerControls({
         play={play}
         editQueue={editQueue}
         reorder={reorder}
+        reorderQueue={reorderQueue}
         suggestions={autoplay ? suggestions : []}
         reorderSuggestions={reorderSuggestions}
         clearSection={clearSection}
