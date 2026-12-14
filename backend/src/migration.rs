@@ -10,7 +10,37 @@ impl MigratorTrait for Migrator {
             Box::new(CreatePluginSettings),
             Box::new(CreateUsers),
             Box::new(AddProfilePicture),
+            Box::new(AddTokenVersion),
         ]
+    }
+}
+
+struct AddTokenVersion;
+
+impl MigrationName for AddTokenVersion {
+    fn name(&self) -> &str {
+        "migration_add_token_version"
+    }
+}
+
+#[async_trait::async_trait]
+impl MigrationTrait for AddTokenVersion {
+    async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
+        manager
+            .get_connection()
+            .execute_unprepared(
+                "ALTER TABLE users ADD COLUMN token_version INTEGER NOT NULL DEFAULT 0",
+            )
+            .await?;
+        Ok(())
+    }
+
+    async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
+        manager
+            .get_connection()
+            .execute_unprepared("ALTER TABLE users DROP COLUMN token_version")
+            .await?;
+        Ok(())
     }
 }
 
@@ -52,15 +82,18 @@ impl MigrationName for CreateUsers {
 #[async_trait::async_trait]
 impl MigrationTrait for CreateUsers {
     async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
-        manager.get_connection().execute_unprepared(
-            "CREATE TABLE users (\
+        manager
+            .get_connection()
+            .execute_unprepared(
+                "CREATE TABLE users (\
                 id INTEGER PRIMARY KEY AUTOINCREMENT, \
                 username TEXT NOT NULL UNIQUE, \
                 password_hash TEXT NOT NULL, \
                 display_name TEXT NOT NULL, \
                 account_type TEXT NOT NULL CHECK (account_type IN ('Admin', 'User', 'Guest'))\
-            )"
-        ).await?;
+            )",
+            )
+            .await?;
         Ok(())
     }
 

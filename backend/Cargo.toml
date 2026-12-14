@@ -18,3 +18,4 @@ sea-orm-migration = { version = "1.1", features = ["sqlx-sqlite", "runtime-tokio
 argon2 = { version = "0.5", features = ["std"] }
 jsonwebtoken = { version = "10", default-features = false, features = ["rust_crypto"] }
 image = { version = "0.25", default-features = false, features = ["jpeg", "png", "webp"] }
+tower-http = { version = "0.6", features = ["cors"] }

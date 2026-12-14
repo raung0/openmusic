@@ -8,7 +8,7 @@ use image::{ImageFormat, ImageReader, Limits, imageops::FilterType};
 use sea_orm::{ConnectionTrait, DbBackend, Statement};
 use serde::Deserialize;
 
-use crate::auth::{ApiError, AuthState};
+use crate::auth::{ApiError, AuthState, parse_user_id};
 
 const MAX_SIZE: u32 = 512;
 
@@ -57,12 +57,12 @@ fn normalize_image(bytes: &[u8]) -> Result<Vec<u8>, ApiError> {
 
 pub async fn upload(
     State(state): State<AuthState>,
-    Path(id): Path<i64>,
+    Path(id): Path<String>,
     headers: HeaderMap,
     mut multipart: Multipart,
 ) -> Result<StatusCode, ApiError> {
     let user = state.authenticate(&headers).await?;
-    user.require_owner_or_admin(id)?;
+    let id = user.authorized_id(&id)?;
     if !state.user_exists(id).await? {
         return Err((StatusCode::NOT_FOUND, "User not found"));
     }
@@ -108,9 +108,15 @@ pub struct PictureQuery {
 
 pub async fn get(
     State(state): State<AuthState>,
-    Path(id): Path<i64>,
+    Path(id): Path<String>,
     Query(query): Query<PictureQuery>,
+    headers: HeaderMap,
 ) -> Result<([(header::HeaderName, &'static str); 2], Vec<u8>), ApiError> {
+    let id = if id == "me" {
+        state.authenticate(&headers).await?.authorized_id(&id)?
+    } else {
+        parse_user_id(&id)?
+    };
     if query
         .size
         .is_some_and(|size| !(1..=MAX_SIZE).contains(&size))

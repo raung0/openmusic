@@ -4,9 +4,11 @@ use anyhow::{Context, Result, bail};
 use axum::{
     Router,
     extract::DefaultBodyLimit,
+    http::{HeaderValue, Method, Uri, header},
     routing::{get, post},
 };
 use serde::Deserialize;
+use tower_http::cors::CorsLayer;
 
 use crate::{
     auth::{self, AuthState},
@@ -23,6 +25,7 @@ struct ApplicationConfig {
     pub database_url: String,
     pub registrations_enabled: bool,
     pub jwt_secret: Option<String>,
+    pub allowed_origins: Vec<String>,
 }
 
 impl Default for ApplicationConfig {
@@ -38,6 +41,7 @@ impl Default for ApplicationConfig {
             data_directory,
             registrations_enabled: true,
             jwt_secret: None,
+            allowed_origins: Vec::new(),
         }
     }
 }
@@ -107,6 +111,19 @@ impl Application {
             .route("/health", get(Self::health_check))
             .route("/register", post(auth::register))
             .route("/login", post(auth::login))
+            .route("/users/{id}", get(auth::get_user))
+            .route(
+                "/users/{id}/account",
+                axum::routing::put(auth::update_account),
+            )
+            .route(
+                "/users/{id}/display-name",
+                axum::routing::put(auth::update_display_name),
+            )
+            .route(
+                "/users/{id}/password",
+                axum::routing::put(auth::update_password),
+            )
             .route(
                 "/users/{id}/profile-picture",
                 get(profile_picture::get)
@@ -115,7 +132,33 @@ impl Application {
             )
             .with_state(state);
 
-        let app = Router::new().nest("/api/v1", api);
+        let origins: Vec<HeaderValue> = self
+            .config
+            .allowed_origins
+            .iter()
+            .map(|origin| {
+                let uri: Uri = origin.parse().context("Invalid allowed origin")?;
+                if !matches!(uri.scheme_str(), Some("http" | "https"))
+                    || uri.authority().is_none()
+                    || uri
+                        .authority()
+                        .is_some_and(|authority| authority.as_str().contains('@'))
+                    || uri
+                        .path_and_query()
+                        .is_some_and(|path| path.as_str() != "/")
+                    || origin.ends_with('/')
+                {
+                    bail!("Allowed origins must be HTTP(S) origins without a path: {origin}");
+                }
+                HeaderValue::from_str(origin).context("Invalid allowed origin")
+            })
+            .collect::<Result<_>>()?;
+        let app = Router::new().nest("/api/v1", api).layer(
+            CorsLayer::new()
+                .allow_origin(origins)
+                .allow_methods([Method::GET, Method::POST, Method::PUT])
+                .allow_headers([header::AUTHORIZATION, header::CONTENT_TYPE]),
+        );
 
         let listener = tokio::net::TcpListener::bind(&self.config.bind)
             .await
