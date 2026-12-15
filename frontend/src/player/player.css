@@ -649,3 +649,18 @@
     }
   }
 }
+@keyframes lyrics-dot-wave {
+  0%,
+  100% {
+    transform: scale(0.65);
+  }
+  50% {
+    transform: scale(1.2);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .lyrics-dot {
+    animation: lyrics-dot-wave 1.2s ease-in-out infinite;
+  }
+}

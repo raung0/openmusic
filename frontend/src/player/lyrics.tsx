@@ -120,15 +120,14 @@ export function Lyrics({ track, time, seek }: Timeline) {
             {text || (
               <span
                 aria-label="Instrumental"
-                className="flex h-[1.25em] items-center gap-[0.18em]"
+                className="flex h-[1.25em] items-center gap-[0.18em] pl-[0.05em]"
               >
                 {[0, 1, 2].map((dot) => (
                   <span
                     key={dot}
-                    className="size-[0.24em] rounded-full bg-current motion-safe:animate-pulse"
+                    className="lyrics-dot size-[0.24em] rounded-full bg-current"
                     style={{
                       animationDelay: `${dot * 180}ms`,
-                      animationDuration: "1.2s",
                     }}
                   />
                 ))}
