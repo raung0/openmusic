@@ -253,6 +253,7 @@ export function PlayerControls({
   }, [fullscreen, progress, panelProgress]);
   const header = useTransform(() => progress.get() * panelProgress.get());
   const fullscreenOpacity = useTransform(progress, [0.25, 1], [0, 1]);
+  const coverHoverOpacity = useTransform(progress, [0, 0.001], [1, 0]);
   const position = mobile ? false : "position";
   const layoutDependency = `${fullscreen}:${panel ?? "closed"}`;
 
@@ -265,21 +266,14 @@ export function PlayerControls({
           ref={opener}
           layout={!mobile}
           layoutDependency={layoutDependency}
-          onClick={
-            mobilePanelOpen
-              ? () => open(null)
-              : fullscreen
-                ? close
-                : () => open()
-          }
+          disabled={fullscreen && !mobilePanelOpen}
+          onClick={mobilePanelOpen ? () => open(null) : () => open()}
           aria-label={
             mobilePanelOpen
               ? panel === "queue"
                 ? "Close queue"
                 : "Close lyrics"
-              : fullscreen
-                ? "Collapse player"
-                : "Open fullscreen player"
+              : "Open fullscreen player"
           }
           className="player-cover group/cover relative block aspect-square shrink-0 overflow-hidden"
         >
@@ -292,9 +286,14 @@ export function PlayerControls({
             className="aspect-square w-full object-cover"
           />
           {!fullscreen && (
-            <span className="pointer-events-none absolute inset-0 hidden items-center justify-center bg-black/50 text-white opacity-0 transition-opacity duration-200 group-hover/cover:opacity-100 group-focus-visible/cover:opacity-100 motion-reduce:transition-none md:flex">
-              <Maximize2 size={26} aria-hidden />
-            </span>
+            <motion.span
+              style={{ opacity: coverHoverOpacity }}
+              className="pointer-events-none absolute inset-0 hidden md:block"
+            >
+              <span className="flex h-full items-center justify-center bg-black/50 text-white opacity-0 transition-opacity duration-200 group-hover/cover:opacity-100 group-focus-visible/cover:opacity-100 motion-reduce:transition-none">
+                <Maximize2 size={26} aria-hidden />
+              </span>
+            </motion.span>
           )}
         </motion.button>
         <motion.div
