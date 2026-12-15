@@ -715,7 +715,7 @@ export function Queue({
               <button
                 aria-label={`Reorder ${row.item.title}`}
                 disabled={!row.draggable && !row.dragging}
-                className="queue-canvas-grip pointer-events-auto absolute rounded-full enabled:cursor-grab enabled:hover:bg-current/10 enabled:active:cursor-grabbing"
+                className="queue-canvas-grip pointer-events-auto absolute after:pointer-events-none after:absolute after:top-1/2 after:left-[calc(50%+0.375rem)] after:h-8 after:w-6 after:-translate-x-1/2 after:-translate-y-1/2 after:rounded-md enabled:cursor-grab enabled:hover:after:bg-current/10 enabled:active:cursor-grabbing"
                 style={{
                   right: metrics.button,
                   top: (metrics.row - metrics.button) / 2,
