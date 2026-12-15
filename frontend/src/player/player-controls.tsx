@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { useReducedMotion } from "@/components/reduced-motion";
 import {
   ChevronDown,
   Disc3,
@@ -16,7 +17,6 @@ import {
   MotionConfig,
   motion,
   useMotionValue,
-  useReducedMotion,
   useTransform,
   type MotionStyle,
 } from "motion/react";
@@ -425,7 +425,10 @@ export function PlayerControls({
   const sidebarOpen = !fullscreen && !!sidebar;
 
   return (
-    <MotionConfig transition={transition} reducedMotion="user">
+    <MotionConfig
+      transition={transition}
+      reducedMotion={reduced ? "always" : "user"}
+    >
       {panelHost &&
         !mobile &&
         createPortal(

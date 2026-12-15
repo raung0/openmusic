@@ -8,7 +8,7 @@ import {
   UserPen,
 } from "lucide-react";
 import { Link, useParams } from "react-router";
-import { useSidebar } from "@/components/ui/sidebar";
+import { useSettings } from "./settings-context";
 import { Switch } from "../components/switch";
 import { version } from "../../package.json";
 import { ProfileSettings } from "./profile-settings";
@@ -16,7 +16,7 @@ import { SettingsCard } from "./settings-card";
 import { settingsTitles } from "./settings-sections";
 
 export function Settings() {
-  const { open, setOpen } = useSidebar();
+  const { settings, updateSettings } = useSettings();
   const { section } = useParams();
   const sections = [
     {
@@ -55,10 +55,12 @@ export function Settings() {
       content: (
         <label className="flex items-center gap-3">
           <Switch
-            checked={open}
-            onChange={(event) => setOpen(event.target.checked)}
+            checked={settings.reduceMotion}
+            onChange={(event) =>
+              updateSettings({ reduceMotion: event.target.checked })
+            }
           />
-          Expand desktop sidebar
+          Reduce motion
         </label>
       ),
     },
@@ -78,7 +80,7 @@ export function Settings() {
       {sections.map(({ id, title, icon: Icon, description }) => (
         <Link
           key={id}
-          className="flex min-h-15 w-full items-center gap-4 rounded-2xl bg-white px-4 py-3 text-left hover:bg-neutral-200 dark:bg-neutral-950 dark:hover:bg-neutral-800"
+          className="flex min-h-15 w-full items-center gap-4 rounded-2xl bg-white px-4 py-3 text-left transition-colors duration-200 hover:bg-neutral-200 dark:bg-neutral-950 dark:hover:bg-neutral-800 motion-reduce:transition-none"
           to={`/settings/${id}`}
         >
           <Icon size={28} strokeWidth={1.5} className="shrink-0" />

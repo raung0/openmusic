@@ -1,6 +1,7 @@
 import { SidebarTrigger } from "@/components/ui/sidebar";
 import { Button } from "@/components/ui/button";
-import { motion, useReducedMotion } from "motion/react";
+import { motion } from "motion/react";
+import { useReducedMotion } from "@/components/reduced-motion";
 import { Link, matchPath, useLocation } from "react-router";
 import { tabs as mobileLinks } from "./navigation";
 const mobileButtonClass = "h-16 flex-col gap-1 text-xs [&>svg]:size-6";

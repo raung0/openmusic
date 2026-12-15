@@ -1,6 +1,7 @@
 import { LogOut, PanelLeft, UserPen } from "lucide-react";
 import { Link, matchPath, useLocation, useNavigate } from "react-router";
-import { motion, useReducedMotion } from "motion/react";
+import { motion } from "motion/react";
+import { useReducedMotion } from "@/components/reduced-motion";
 import { Menu } from "@base-ui/react/menu";
 import { navigation, tabs } from "./navigation";
 import { useSession } from "@/auth/session";

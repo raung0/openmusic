@@ -17,7 +17,7 @@ import {
   SkipForward,
   Trash2,
 } from "lucide-react";
-import { useReducedMotion } from "motion/react";
+import { useReducedMotion } from "@/components/reduced-motion";
 import type { Track } from "./player-data";
 import {
   boundary,

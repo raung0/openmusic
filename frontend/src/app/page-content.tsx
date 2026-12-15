@@ -1,12 +1,7 @@
 import { useSidebar } from "@/components/ui/sidebar";
 import { matchPath, useLocation, useNavigate } from "react-router";
-import {
-  AnimatePresence,
-  animate,
-  motion,
-  useMotionValue,
-  useReducedMotion,
-} from "motion/react";
+import { AnimatePresence, animate, motion, useMotionValue } from "motion/react";
+import { useReducedMotion } from "@/components/reduced-motion";
 import { useSwipeable, type SwipeEventData } from "react-swipeable";
 
 import { useRef, useLayoutEffect } from "react";

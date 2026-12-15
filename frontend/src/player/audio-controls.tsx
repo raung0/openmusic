@@ -15,9 +15,9 @@ import {
   LayoutGroup,
   motion,
   useDragControls,
-  useReducedMotion,
 } from "motion/react";
 import { useId, useRef, useState } from "react";
+import { useReducedMotion } from "@/components/reduced-motion";
 
 import { peakVolume, type Levels, type SetVolume } from "./use-outputs";
 
